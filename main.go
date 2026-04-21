@@ -116,18 +116,23 @@ func main() {
 	if err != nil {
 		die("pipe: %v", err)
 	}
+	// if your cookie is so large as too fill up the pipe buffer, you should go see a doctor
 	if _, err := fmt.Fprintln(cookieWriter, sessionToken); err != nil {
 		die("write cookie: %v", err)
 	}
 	if err := cookieWriter.Close(); err != nil {
 		die("close cookie pipe: %v", err)
 	}
-	if err := syscall.Dup2(int(cookieReader.Fd()), 0); err != nil {
+	// dup2 doesn't exist on some architectures
+	if err := syscall.Dup3(int(cookieReader.Fd()), 0, 0); err != nil {
 		die("dup cookie pipe: %v", err)
 	}
 	if err := cookieReader.Close(); err != nil {
 		die("close cookie reader: %v", err)
 	}
+	// the go runtime doesn't really care about stdin
+	// and we aren't scanning at this point
+	// if anything messes up, bleh
 
 	fmt.Fprintf(os.Stderr, "exec: openconnect -> %s\n", backend)
 	err = syscall.Exec(ocPath, []string{
