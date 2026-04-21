@@ -31,7 +31,7 @@ on standard input.
 .Nm
 then executes
 .Xr openconnect 8
-with the session cookie and server certificate hash returned by the
+with the session cookie on standard input and the server certificate hash returned by the
 concentrator, replacing itself via
 .Xr execve 2 .
 .Pp
@@ -74,11 +74,5 @@ prints the command it would have run and exits without establishing
 the tunnel, allowing the user to invoke
 .Xr openconnect 8
 manually.
-.Sh SECURITY CONSIDERATIONS
-The session cookie is passed to
-.Xr openconnect 8
-as a command-line argument and may therefore be visible in
-.Pa /proc/*/cmdline
-to other local users.
 .Sh AUTHORS
 .An Runxi Yu Aq Mt runxiyu@umich.edu

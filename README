@@ -16,8 +16,9 @@ DESCRIPTION
      completes SAML authentication (University of Michigan uniqname, password,
      and Okta second factor) in a web browser and pastes the value of the
      `acSamlv2Token' cookie back into umvpn on standard input.  umvpn then
-     executes openconnect(8) with the session cookie and server certificate
-     hash returned by the concentrator, replacing itself via execve(2).
+     executes openconnect(8) with the session cookie on standard input and the
+     server certificate hash returned by the concentrator, replacing itself
+     via execve(2).
 
      Because openconnect(8) must configure tunnel devices and routing, umvpn
      is normally run as root, typically via doas(1) or sudo(8).
@@ -43,10 +44,6 @@ CAVEATS
      openconnect(8) must be present in PATH.  If it is not, umvpn prints the
      command it would have run and exits without establishing the tunnel,
      allowing the user to invoke openconnect(8) manually.
-
-SECURITY CONSIDERATIONS
-     The session cookie is passed to openconnect(8) as a command-line argument
-     and may therefore be visible in /proc/*/cmdline to other local users.
 
 AUTHORS
      Runxi Yu <runxiyu@umich.edu>

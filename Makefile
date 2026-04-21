@@ -18,4 +18,4 @@ clean:
 	rm -f umvpn
 
 README: umvpn.8
-	mandoc -Tascii ./umvpn.8 | col -b > README
+	mandoc -Tascii ./umvpn.8 | col -b | expand > README

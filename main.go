@@ -105,15 +105,34 @@ func main() {
 	ocPath, err := exec.LookPath("openconnect")
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "\nopenconnect not in PATH; run manually:\n")
-		fmt.Fprintf(os.Stderr, "  openconnect --cookie '%s' --servercert %s %s\n",
-			sessionToken, certHash, serverURL)
+		fmt.Fprintf(os.Stderr, "  openconnect --cookie-on-stdin --servercert %s %s\n",
+			certHash, serverURL)
+		fmt.Fprintf(os.Stderr, "  then paste this session cookie on stdin when prompted:\n")
+		fmt.Fprintf(os.Stderr, "  %s\n", sessionToken)
 		os.Exit(0)
+	}
+
+	cookieReader, cookieWriter, err := os.Pipe()
+	if err != nil {
+		die("pipe: %v", err)
+	}
+	if _, err := fmt.Fprintln(cookieWriter, sessionToken); err != nil {
+		die("write cookie: %v", err)
+	}
+	if err := cookieWriter.Close(); err != nil {
+		die("close cookie pipe: %v", err)
+	}
+	if err := syscall.Dup2(int(cookieReader.Fd()), 0); err != nil {
+		die("dup cookie pipe: %v", err)
+	}
+	if err := cookieReader.Close(); err != nil {
+		die("close cookie reader: %v", err)
 	}
 
 	fmt.Fprintf(os.Stderr, "exec: openconnect -> %s\n", backend)
 	err = syscall.Exec(ocPath, []string{
 		"openconnect",
-		"--cookie", sessionToken,
+		"--cookie-on-stdin",
 		"--servercert", certHash,
 		serverURL,
 	}, os.Environ())
