@@ -1,4 +1,21 @@
-.POSIX:
+DESTDIR ?= /
+PREFIX  ?= /usr/local
 
-umvpn: client.go const.go follow.go headers.go main.go utils.go xml.go go.mod
-	go build -o umvpn
+.PHONY: all
+all: umvpn
+
+.PHONY: umvpn
+umvpn:
+	go build $(GOFLAGS) -o umvpn
+
+.PHONY: install
+install: all
+	install -Dm755 umvpn   -t ${DESTDIR}${PREFIX}/bin/
+	install -Dm644 umvpn.8 -t ${DESTDIR}${PREFIX}/share/man/man8/
+
+.PHONY: clean
+clean:
+	rm -f umvpn
+
+README: umvpn.8
+	mandoc -Tascii ./umvpn.8 | col -b > README
