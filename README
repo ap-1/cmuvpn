@@ -1,0 +1,54 @@
+UMVPN(8)                    System Manager's Manual                   UMVPN(8)
+
+NAME
+     umvpn - connect to the University of Michigan VPN
+
+SYNOPSIS
+     umvpn [-server host] [-group name]
+
+DESCRIPTION
+     The umvpn utility authenticates to the University of Michigan Cisco
+     AnyConnect VPN using SAML single sign-on and then invokes openconnect(8)
+     to establish the tunnel.
+
+     On startup, umvpn performs the Cisco aggregate-auth handshake against the
+     VPN concentrator and prints an SSO login URL on standard error.  The user
+     completes SAML authentication (University of Michigan uniqname, password,
+     and Okta second factor) in a web browser and pastes the value of the
+     `acSamlv2Token' cookie back into umvpn on standard input.  umvpn then
+     executes openconnect(8) with the session cookie and server certificate
+     hash returned by the concentrator, replacing itself via execve(2).
+
+     Because openconnect(8) must configure tunnel devices and routing, umvpn
+     is normally run as root, typically via doas(1) or sudo(8).
+
+     The options are as follows:
+
+     -server host
+             Hostname of the VPN concentrator.  Defaults to
+             umvpn.umnet.umich.edu.  If the concentrator responds with an HTTP
+             redirect to a load-balanced backend, umvpn follows the redirect
+             before authenticating.
+
+     -group name
+             Tunnel group to request.  Defaults to umvpn-all-traffic, which
+             routes all traffic through the VPN.
+
+SEE ALSO
+     openconnect(8)
+
+     U-M Net VPN: https://its.umich.edu/enterprise/wifi-networks/vpn
+
+CAVEATS
+     openconnect(8) must be present in PATH.  If it is not, umvpn prints the
+     command it would have run and exits without establishing the tunnel,
+     allowing the user to invoke openconnect(8) manually.
+
+SECURITY CONSIDERATIONS
+     The session cookie is passed to openconnect(8) as a command-line argument
+     and may therefore be visible in /proc/*/cmdline to other local users.
+
+AUTHORS
+     Runxi Yu <runxiyu@umich.edu>
+
+Wolverine Labs                  April 21, 2026                  Wolverine Labs
