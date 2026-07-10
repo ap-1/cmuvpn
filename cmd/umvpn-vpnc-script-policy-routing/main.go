@@ -8,6 +8,8 @@ import (
 	"strconv"
 )
 
+const vpnTable = "2506797997" // first 8 hex digits of sha256("umvpn")
+
 func ip(fatal bool, args ...string) {
 	cmd := exec.Command("ip", args...) //nolint:noctx,gosec
 	cmd.Stdout = os.Stderr
@@ -35,22 +37,52 @@ func splitIncludes(v6 bool, dev, prefix string) {
 
 		if addr == "" || masklen == "" {
 			slog.Warn("skipping split-include route with missing fields", "index", i)
-
 			continue
 		}
 
 		cidr := addr + "/" + masklen
-		args := []string{}
 
+		args := []string{}
 		if v6 {
 			args = append(args, "-6")
 		}
 
 		args = append(args, "route", "replace", cidr, "dev", dev)
 		ip(false, args...)
-
 		slog.Info("added split-include route", "net", cidr, "dev", dev)
 	}
+}
+
+func setupPolicyRouting(dev, v4, v6 string) {
+	ip(false, "route", "replace", "default", "dev", dev, "table", vpnTable)
+	ip(false, "-6", "route", "replace", "default", "dev", dev, "table", vpnTable)
+	ip(false, "rule", "add", "oif", dev, "table", vpnTable, "pref", "100")
+
+	if v4 != "" {
+		ip(false, "rule", "add", "from", v4, "table", vpnTable, "pref", "101")
+	}
+
+	if v6 != "" {
+		ip(false, "-6", "rule", "add", "from", v6, "table", vpnTable, "pref", "101")
+	}
+
+	slog.Info("installed policy routing", "table", vpnTable, "dev", dev)
+}
+
+func teardownPolicyRouting(dev, v4, v6 string) {
+	ip(false, "rule", "del", "oif", dev, "table", vpnTable, "pref", "100")
+
+	if v4 != "" {
+		ip(false, "rule", "del", "from", v4, "table", vpnTable, "pref", "101")
+	}
+
+	if v6 != "" {
+		ip(false, "-6", "rule", "del", "from", v6, "table", vpnTable, "pref", "101")
+	}
+
+	ip(false, "route", "flush", "table", vpnTable)
+	ip(false, "-6", "route", "flush", "table", vpnTable)
+	slog.Info("removed policy routing", "table", vpnTable, "dev", dev)
 }
 
 func main() {
@@ -106,8 +138,14 @@ func main() {
 
 		splitIncludes(false, dev, "CISCO_SPLIT_INC")
 		splitIncludes(true, dev, "CISCO_IPV6_SPLIT_INC")
+		setupPolicyRouting(dev,
+			os.Getenv("INTERNAL_IP4_ADDRESS"),
+			os.Getenv("INTERNAL_IP6_ADDRESS"))
 	case "disconnect":
 		if dev != "" {
+			teardownPolicyRouting(dev,
+				os.Getenv("INTERNAL_IP4_ADDRESS"),
+				os.Getenv("INTERNAL_IP6_ADDRESS"))
 			ip(false, "route", "flush", "dev", dev)
 			ip(false, "-6", "route", "flush", "dev", dev)
 			ip(false, "addr", "flush", "dev", dev)

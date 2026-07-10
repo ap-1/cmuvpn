@@ -1,0 +1,82 @@
+.Dd July 10, 2026
+.Dt UMVPN-VPNC-SCRIPT-POLICY-ROUTING 8
+.Os Wolverine Labs
+.Sh NAME
+.Nm umvpn-vpnc-script-policy-routing
+.Nd policy-routing vpnc-script for openconnect
+.Sh SYNOPSIS
+.Nm umvpn
+.Fl vpnc-script Ar path/to/umvpn-vpnc-script-policy-routing
+.Sh DESCRIPTION
+The
+.Nm
+utility is a vpnc-script for
+.Xr openconnect 8 .
+.Xr openconnect 8
+delegates all interface, route, and DNS configuration
+to an external script,
+passing the configuration in the environment.
+The stock script installs a default route
+in the main table
+and rewrites
+.Xr resolv.conf 5 .
+.Nm
+instead
+brings the tunnel device up,
+sets the MTU
+.Xr openconnect 8
+negotiated,
+assigns the tunnel address as a host address,
+installs any split-include routes,
+and confines a default route through the tunnel
+to a dedicated routing table.
+.Pp
+The main routing table is left untouched,
+so ordinary traffic is unaffected.
+.Nm
+adds
+.Xr ip-rule 8
+entries that direct only traffic
+explicitly bound to the tunnel into our table,
+including
+one matching the output interface,
+which catches connections bound with
+.Xr SO_BINDTODEVICE 2
+.Pq for example Ic curl Fl Fl interface Ar TUNDEV ,
+and one matching the tunnel source address.
+.Pp
+The dedicated table number is a fixed constant,
+derived from the first 32 bits of
+.Ql sha256("umvpn") ,
+and is flushed on disconnect
+together with the rules that reference it.
+.Sh SEE ALSO
+.Xr umvpn 8 ,
+.Xr umvpn-auth 1 ,
+.Xr umvpn-vpnc-script-plain 8 ,
+.Xr openconnect 8 ,
+.Xr ip 8 ,
+.Xr ip-rule 8
+.Sh CAVEATS
+.Nm
+requires
+.Xr ip 8
+.Pq iproute2
+in
+.Ev PATH
+and runs with the privileges it inherits from
+.Xr openconnect 8 .
+.Pp
+The
+.Cm from
+rule matching the tunnel source address
+is installed only when
+.Xr openconnect 8
+supplies a bare
+.Ev INTERNAL_IP6_ADDRESS ;
+when IPv6 is configured through
+.Ev INTERNAL_IP6_NETMASK
+alone,
+only the output-interface rule applies for IPv6.
+.Sh AUTHORS
+.An Runxi Yu Aq Mt runxiyu@umich.edu

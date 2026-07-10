@@ -136,29 +136,49 @@ AUTHORS
 
 Wolverine Labs                   July 10, 2026                  Wolverine Labs
 
-UMVPN-VPNC-SCRIPT-PLAIN(8)  System Manager's Manual UMVPN-VPNC-SCRIPT-PLAIN(8)
+UMVPN-VPNC-SCRIPT-POLICY-ROUTING(8)                    System Manager's Manual
 
 NAME
-     umvpn-vpnc-script-plain - minimal vpnc-script for openconnect
+     umvpn-vpnc-script-policy-routing - policy-routing vpnc-script for
+     openconnect
 
 SYNOPSIS
-     umvpn -vpnc-script path/to/umvpn-vpnc-script-plain
+     umvpn -vpnc-script path/to/umvpn-vpnc-script-policy-routing
 
 DESCRIPTION
-     The umvpn-vpnc-script-plain utility is a minimal vpnc-script for
+     The umvpn-vpnc-script-policy-routing utility is a vpnc-script for
      openconnect(8).  openconnect(8) delegates all interface, route, and DNS
      configuration to an external script, passing the configuration in the
-     environment.  The stock script installs a default route and rewrites
-     resolv.conf(5); umvpn-vpnc-script-plain only brings the tunnel device up,
-     sets the MTU openconnect(8) negotiated, and assigns the tunnel address as
-     a host address.
+     environment.  The stock script installs a default route in the main table
+     and rewrites resolv.conf(5).  umvpn-vpnc-script-policy-routing instead
+     brings the tunnel device up, sets the MTU openconnect(8) negotiated,
+     assigns the tunnel address as a host address, installs any split-include
+     routes, and confines a default route through the tunnel to a dedicated
+     routing table.
+
+     The main routing table is left untouched, so ordinary traffic is
+     unaffected.  umvpn-vpnc-script-policy-routing adds ip-rule(8) entries
+     that direct only traffic explicitly bound to the tunnel into our table,
+     including one matching the output interface, which catches connections
+     bound with SO_BINDTODEVICE(2) (for example curl --interface TUNDEV), and
+     one matching the tunnel source address.
+
+     The dedicated table number is a fixed constant, derived from the first 32
+     bits of `sha256("umvpn")', and is flushed on disconnect together with the
+     rules that reference it.
 
 SEE ALSO
-     umvpn(8), umvpn-auth(1), openconnect(8), ip(8)
+     umvpn(8), umvpn-auth(1), umvpn-vpnc-script-plain(8), openconnect(8),
+     ip(8), ip-rule(8)
 
 CAVEATS
-     umvpn-vpnc-script-plain requires ip(8) (iproute2) in PATH and runs with
-     the privileges it inherits from openconnect(8).
+     umvpn-vpnc-script-policy-routing requires ip(8) (iproute2) in PATH and
+     runs with the privileges it inherits from openconnect(8).
+
+     The from rule matching the tunnel source address is installed only when
+     openconnect(8) supplies a bare INTERNAL_IP6_ADDRESS; when IPv6 is
+     configured through INTERNAL_IP6_NETMASK alone, only the output-interface
+     rule applies for IPv6.
 
 AUTHORS
      Runxi Yu <runxiyu@umich.edu>
