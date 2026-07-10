@@ -1,9 +1,11 @@
 package main
 
 import (
+	"fmt"
 	"log/slog"
 	"os"
 	"os/exec"
+	"strconv"
 )
 
 func ip(fatal bool, args ...string) {
@@ -20,12 +22,44 @@ func ip(fatal bool, args ...string) {
 	}
 }
 
+func splitIncludes(v6 bool, dev, prefix string) {
+	n, err := strconv.Atoi(os.Getenv(prefix))
+	if err != nil {
+		return
+	}
+
+	for i := range n {
+		base := fmt.Sprintf("%s_%d_", prefix, i)
+		addr := os.Getenv(base + "ADDR")
+		masklen := os.Getenv(base + "MASKLEN")
+
+		if addr == "" || masklen == "" {
+			slog.Warn("skipping split-include route with missing fields", "index", i)
+
+			continue
+		}
+
+		cidr := addr + "/" + masklen
+		args := []string{}
+
+		if v6 {
+			args = append(args, "-6")
+		}
+
+		args = append(args, "route", "replace", cidr, "dev", dev)
+		ip(false, args...)
+
+		slog.Info("added split-include route", "net", cidr, "dev", dev)
+	}
+}
+
 func main() {
 	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{
 		ReplaceAttr: func(groups []string, a slog.Attr) slog.Attr {
 			if a.Key == slog.TimeKey && len(groups) == 0 {
 				return slog.Attr{}
 			}
+
 			return a
 		},
 	})))
@@ -47,29 +81,38 @@ func main() {
 		}
 
 		if a := os.Getenv("INTERNAL_IP4_ADDRESS"); a != "" {
-			slog.Info("ignoring server netmask; using /32",
-				"netmask", os.Getenv("INTERNAL_IP4_NETMASK"),
-				"netmasklen", os.Getenv("INTERNAL_IP4_NETMASKLEN"))
-			ip(true, "addr", "replace", a+"/32", "dev", dev)
-			slog.Info("configured address", "addr", a, "dev", dev)
+			masklen := os.Getenv("INTERNAL_IP4_NETMASKLEN")
+			if n, err := strconv.Atoi(masklen); err != nil || n < 0 || n > 32 {
+				slog.Warn("missing/invalid INTERNAL_IP4_NETMASKLEN; using /32", "value", masklen)
+				masklen = "32"
+			}
+
+			cidr := a + "/" + masklen
+			ip(true, "addr", "replace", cidr, "dev", dev)
+			slog.Info("configured address", "addr", cidr, "dev", dev)
 		} else {
 			slog.Warn("no INTERNAL_IP4_ADDRESS", "dev", dev)
 		}
 
-		if a := os.Getenv("INTERNAL_IP6_ADDRESS"); a != "" {
+		if nm := os.Getenv("INTERNAL_IP6_NETMASK"); nm != "" {
+			ip(false, "-6", "addr", "replace", nm, "dev", dev)
+			slog.Info("configured address", "addr", nm, "dev", dev)
+		} else if a := os.Getenv("INTERNAL_IP6_ADDRESS"); a != "" {
 			ip(false, "-6", "addr", "replace", a+"/128", "dev", dev)
-			slog.Info("configured address", "addr", a, "dev", dev)
+			slog.Info("configured address", "addr", a+"/128", "dev", dev)
 		} else {
 			slog.Warn("no INTERNAL_IP6_ADDRESS", "dev", dev)
 		}
 
+		splitIncludes(false, dev, "CISCO_SPLIT_INC")
+		splitIncludes(true, dev, "CISCO_IPV6_SPLIT_INC")
 	case "disconnect":
 		if dev != "" {
+			ip(false, "route", "flush", "dev", dev)
+			ip(false, "-6", "route", "flush", "dev", dev)
 			ip(false, "addr", "flush", "dev", dev)
 		}
-
 	case "pre-init", "attempt-reconnect", "":
-
 	default:
 		slog.Warn("ignoring unknown reason", "reason", reason)
 	}
