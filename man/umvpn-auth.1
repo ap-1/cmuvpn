@@ -1,0 +1,116 @@
+.Dd July 10, 2026
+.Dt UMVPN-AUTH 1
+.Os Wolverine Labs
+.Sh NAME
+.Nm umvpn-auth
+.Nd authenticate to the University of Michigan VPN headlessly
+.Sh SYNOPSIS
+.Nm
+.Op Fl server Ar host
+.Op Fl group Ar name
+.Op Fl rpid Ar host
+.Op Fl v
+.Op Fl probe
+.Sh DESCRIPTION
+The
+.Nm
+utility authenticates to the University of Michigan Cisco AnyConnect VPN.
+It is intended to be used with
+.Xr umvpn 8
+in this fashion:
+.Bd -literal -offset indent
+produce-credentials | umvpn-auth | doas umvpn
+.Ed
+.Pp
+.Nm
+reads a credential record from standard input.
+The record is NUL-separated
+with three fields in this order:
+.Bd -literal -offset indent
+USERNAME \e0 PASSWORD \e0 PRIVKEY_PEM \e0
+.Ed
+.Pp
+.Bl -tag -width PRIVKEY_PEM -compact
+.It Ar USERNAME
+The U-M uniqname.
+.It Ar PASSWORD
+The Okta password.
+.It Ar PRIVKEY_PEM
+The PKCS#8 private key of the Okta passkey, in PEM form,
+for example as exported from KeePassXC.
+.El
+.Pp
+.Nm
+then runs three stages:
+.Bl -enum
+.It
+The Cisco aggregate-auth init handshake against the concentrator,
+which yields the single sign-on login URL,
+the name of the token cookie,
+and an opaque continuation blob.
+.It
+The Okta Identity Engine login.
+.Nm
+submits the uniqname and password over Okta's
+.Pa /idp/idx
+state machine,
+then answers the passkey challenge
+by signing a WebAuthn assertion in process with
+.Ar PRIVKEY_PEM ,
+with no browser and no external authenticator.
+It then follows the SAML hand-back
+through the intervening auto-submitting forms
+until the concentrator sets the token cookie.
+.It
+The Cisco auth-reply,
+which returns the session token
+and the server certificate hash.
+.El
+.Pp
+On success,
+.Nm
+writes a record to standard output
+for
+.Xr umvpn 8
+to consume:
+.Bd -literal -offset indent
+certHash \e0 serverURL \e0 sessionToken \e0
+.Ed
+.Pp
+On any failure,
+.Nm
+writes nothing to standard output and exits non-zero.
+.Pp
+The options are as follows:
+.Bl -tag -width Ds
+.It Fl server Ar host
+Hostname of the VPN concentrator.
+Defaults to
+.Sy umvpn.umnet.umich.edu .
+If the concentrator responds with an HTTP redirect
+to a load-balanced backend,
+.Nm
+follows it before authenticating.
+.It Fl group Ar name
+Tunnel group to request.
+Defaults to
+.Cm umvpn-all-traffic ,
+which routes all traffic through the VPN.
+.It Fl rpid Ar host
+WebAuthn relying-party ID
+.Pq origin host
+to sign the passkey assertion against.
+By default it is derived from the host of the Okta sign-in page.
+.It Fl verbose
+Verbosely log to standard error.
+.El
+.Sh EXIT STATUS
+.Ex -std
+.Sh SEE ALSO
+.Xr umvpn 8 ,
+.Xr umvpn-vpnc-script-plain 8 ,
+.Xr openconnect 8
+.Pp
+.Lk https://its.umich.edu/enterprise/wifi-networks/vpn U-M Net VPN
+.Sh AUTHORS
+.An Runxi Yu Aq Mt runxiyu@umich.edu

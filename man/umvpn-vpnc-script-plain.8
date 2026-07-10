@@ -1,0 +1,44 @@
+.Dd July 10, 2026
+.Dt UMVPN-VPNC-SCRIPT-PLAIN 8
+.Os Wolverine Labs
+.Sh NAME
+.Nm umvpn-vpnc-script-plain
+.Nd minimal vpnc-script for openconnect
+.Sh SYNOPSIS
+.Nm umvpn
+.Fl vpnc-script Ar path/to/umvpn-vpnc-script-plain
+.Sh DESCRIPTION
+The
+.Nm
+utility is a minimal vpnc-script for
+.Xr openconnect 8 .
+.Xr openconnect 8
+delegates all interface, route, and DNS configuration
+to an external script,
+passing the configuration in the environment.
+The stock script installs a default route
+and rewrites
+.Xr resolv.conf 5 ;
+.Nm
+only
+brings the tunnel device up,
+sets the MTU
+.Xr openconnect 8
+negotiated,
+and assigns the tunnel address as a host address.
+.Sh SEE ALSO
+.Xr umvpn 8 ,
+.Xr umvpn-auth 1 ,
+.Xr openconnect 8 ,
+.Xr ip 8
+.Sh CAVEATS
+.Nm
+requires
+.Xr ip 8
+.Pq iproute2
+in
+.Ev PATH
+and runs with the privileges it inherits from
+.Xr openconnect 8 .
+.Sh AUTHORS
+.An Runxi Yu Aq Mt runxiyu@umich.edu

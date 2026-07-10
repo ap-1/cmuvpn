@@ -1,11 +1,14 @@
-package main
+package anyconnect
 
 import (
 	"encoding/xml"
-	"fmt"
-	"io"
 	"net/http"
-	"strings"
+)
+
+const (
+	clientVersion    = "4.7.00136"
+	defaultUserAgent = "AnyConnect Linux_64 " + clientVersion
+	deviceID         = "linux-64"
 )
 
 type configAuth struct {
@@ -65,36 +68,12 @@ type vpnBaseConfig struct {
 	ServerCertHash string   `xml:"server-cert-hash,omitempty"`
 }
 
-func post(serverURL string, body *configAuth) (*configAuth, error) {
-	xmlBody, err := xml.Marshal(body)
-	if err != nil {
-		return nil, fmt.Errorf("marshal: %w", err)
-	}
-
-	req, err := http.NewRequest("POST", serverURL, strings.NewReader(string(xmlBody)))
-	if err != nil {
-		return nil, fmt.Errorf("create request: %w", err)
-	}
-	setAuthHeaders(req)
-
-	resp, err := newClient().Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("send request: %w", err)
-	}
-	defer resp.Body.Close()
-
-	respBody, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, fmt.Errorf("read response: %w", err)
-	}
-
-	if resp.StatusCode != 200 {
-		return nil, fmt.Errorf("server returned %d:\n%s", resp.StatusCode, respBody)
-	}
-
-	var ca configAuth
-	if err := xml.Unmarshal(respBody, &ca); err != nil {
-		return nil, fmt.Errorf("parse response: %w", err)
-	}
-	return &ca, nil
+func setHeaders(req *http.Request) {
+	req.Header.Set("User-Agent", defaultUserAgent)
+	req.Header.Set("Accept", "*/*")
+	req.Header.Set("Accept-Encoding", "identity")
+	req.Header.Set("X-Transcend-Version", "1")
+	req.Header.Set("X-Aggregate-Auth", "1")
+	req.Header.Set("X-Support-Http-Auth", "true")
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 }

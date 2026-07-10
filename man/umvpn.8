@@ -1,0 +1,102 @@
+.Dd July 10, 2026
+.Dt UMVPN 8
+.Os Wolverine Labs
+.Sh NAME
+.Nm umvpn
+.Nd establish the University of Michigan VPN tunnel
+.Sh SYNOPSIS
+.Nm
+.Op Fl interface Ar name
+.Op Fl vpnc-script Ar path
+.Sh DESCRIPTION
+.Nm reads the three values that
+.Xr umvpn-auth 1
+produces
+and replaces itself, via
+.Xr execve 2 ,
+with
+.Xr openconnect 8 ,
+feeding the session cookie on standard input.
+.Pp
+Because
+.Xr openconnect 8
+must create tunnel devices and configure routing,
+.Nm
+is normally run as root, typically via
+.Xr doas 1
+or
+.Xr sudo 8 :
+.Bd -literal -offset indent
+produce-credentials | umvpn-auth | doas umvpn
+.Ed
+.Pp
+.Nm
+reads a NUL-separated record
+of three fields from standard input:
+.Bd -literal -offset indent
+certHash \e0 serverURL \e0 sessionToken \e0
+.Ed
+.Pp
+It writes
+.Ar sessionToken
+onto a pipe,
+duplicates the pipe onto file descriptor 0,
+and executes:
+.Bd -literal -offset indent
+openconnect --cookie-on-stdin --servercert <certHash> \e
+    [--script <path>] [-i <name>] <serverURL>
+.Ed
+.Pp
+The options are as follows:
+.Bl -tag -width Ds
+.It Fl interface Ar name
+Name the tunnel device
+.Pq Xr openconnect 8 Fl i .
+.It Fl vpnc-script Ar path
+Configuration script for
+.Xr openconnect 8
+.Pq Fl -script .
+When unset,
+.Xr openconnect 8
+uses its built-in default,
+which installs a default route and rewrites
+.Xr resolv.conf 5 .
+Point it at
+.Xr umvpn-vpnc-script-plain 8
+for an interface-only setup.
+.El
+.Sh EXIT STATUS
+On success
+.Nm
+does not return;
+it replaces itself with
+.Xr openconnect 8 ,
+whose exit status becomes its own.
+.Nm
+exits non-zero, without running
+.Xr openconnect 8 ,
+if the handoff record is malformed,
+if
+.Xr openconnect 8
+is not found in
+.Ev PATH ,
+or if the
+.Xr execve 2
+fails.
+.Sh SEE ALSO
+.Xr umvpn-auth 1 ,
+.Xr umvpn-vpnc-script-plain 8 ,
+.Xr openconnect 8 ,
+.Xr doas 1
+.Sh CAVEATS
+.Xr openconnect 8
+must be present in
+.Ev PATH .
+Unlike earlier versions,
+.Nm
+does not print a fallback command
+if
+.Xr openconnect 8
+is missing.
+.Sh AUTHORS
+.An Runxi Yu Aq Mt runxiyu@umich.edu

@@ -1,51 +1,166 @@
-UMVPN(8)                    System Manager's Manual                   UMVPN(8)
+UMVPN-AUTH(1)               General Commands Manual              UMVPN-AUTH(1)
 
 NAME
-     umvpn - connect to the University of Michigan VPN
+     umvpn-auth - authenticate to the University of Michigan VPN headlessly
 
 SYNOPSIS
-     umvpn [-server host] [-group name]
+     umvpn-auth [-server host] [-group name] [-rpid host] [-v] [-probe]
 
 DESCRIPTION
-     The umvpn utility authenticates to the University of Michigan Cisco
-     AnyConnect VPN using SAML single sign-on and then invokes openconnect(8)
-     to establish the tunnel.
+     The umvpn-auth utility authenticates to the University of Michigan Cisco
+     AnyConnect VPN.  It is intended to be used with umvpn(8) in this fashion:
 
-     On startup, umvpn performs the Cisco aggregate-auth handshake against the
-     VPN concentrator and prints an SSO login URL on standard error.  The user
-     completes SAML authentication (University of Michigan uniqname, password,
-     and Okta second factor) in a web browser and pastes the value of the
-     `acSamlv2Token' cookie back into umvpn on standard input.  umvpn then
-     executes openconnect(8) with the session cookie on standard input and the
-     server certificate hash returned by the concentrator, replacing itself
-     via execve(2).
+           produce-credentials | umvpn-auth | doas umvpn
 
-     Because openconnect(8) must configure tunnel devices and routing, umvpn
-     is normally run as root, typically via doas(1) or sudo(8).
+     umvpn-auth reads a credential record from standard input.  The record is
+     NUL-separated with three fields in this order:
+
+           USERNAME \0 PASSWORD \0 PRIVKEY_PEM \0
+
+     USERNAME     The U-M uniqname.
+     PASSWORD     The Okta password.
+     PRIVKEY_PEM  The PKCS#8 private key of the Okta passkey, in PEM form, for
+                  example as exported from KeePassXC.
+
+     umvpn-auth then runs three stages:
+
+     1.   The Cisco aggregate-auth init handshake against the concentrator,
+          which yields the single sign-on login URL, the name of the token
+          cookie, and an opaque continuation blob.
+
+     2.   The Okta Identity Engine login.  umvpn-auth submits the uniqname and
+          password over Okta's /idp/idx state machine, then answers the
+          passkey challenge by signing a WebAuthn assertion in process with
+          PRIVKEY_PEM, with no browser and no external authenticator.  It then
+          follows the SAML hand-back through the intervening auto-submitting
+          forms until the concentrator sets the token cookie.
+
+     3.   The Cisco auth-reply, which returns the session token and the server
+          certificate hash.
+
+     On success, umvpn-auth writes a record to standard output for umvpn(8) to
+     consume:
+
+           certHash \0 serverURL \0 sessionToken \0
+
+     On any failure, umvpn-auth writes nothing to standard output and exits
+     non-zero.
 
      The options are as follows:
 
      -server host
              Hostname of the VPN concentrator.  Defaults to
              umvpn.umnet.umich.edu.  If the concentrator responds with an HTTP
-             redirect to a load-balanced backend, umvpn follows the redirect
-             before authenticating.
+             redirect to a load-balanced backend, umvpn-auth follows it before
+             authenticating.
 
      -group name
              Tunnel group to request.  Defaults to umvpn-all-traffic, which
              routes all traffic through the VPN.
 
+     -rpid host
+             WebAuthn relying-party ID (origin host) to sign the passkey
+             assertion against.  By default it is derived from the host of the
+             Okta sign-in page.
+
+     -verbose
+             Verbosely log to standard error.
+
+EXIT STATUS
+     The umvpn-auth utility exits 0 on success, and >0 if an error occurs.
+
 SEE ALSO
-     openconnect(8)
+     umvpn(8), umvpn-vpnc-script-plain(8), openconnect(8)
 
      U-M Net VPN: https://its.umich.edu/enterprise/wifi-networks/vpn
-
-CAVEATS
-     openconnect(8) must be present in PATH.  If it is not, umvpn prints the
-     command it would have run and exits without establishing the tunnel,
-     allowing the user to invoke openconnect(8) manually.
 
 AUTHORS
      Runxi Yu <runxiyu@umich.edu>
 
-Wolverine Labs                  April 21, 2026                  Wolverine Labs
+Wolverine Labs                   July 10, 2026                  Wolverine Labs
+
+UMVPN(8)                    System Manager's Manual                   UMVPN(8)
+
+NAME
+     umvpn - establish the University of Michigan VPN tunnel
+
+SYNOPSIS
+     umvpn [-interface name] [-vpnc-script path]
+
+DESCRIPTION
+     reads the three values that umvpn-auth(1) produces and replaces itself,
+     via execve(2), with openconnect(8), feeding the session cookie on
+     standard input.
+
+     Because openconnect(8) must create tunnel devices and configure routing,
+     umvpn is normally run as root, typically via doas(1) or sudo(8):
+
+           produce-credentials | umvpn-auth | doas umvpn
+
+     umvpn reads a NUL-separated record of three fields from standard input:
+
+           certHash \0 serverURL \0 sessionToken \0
+
+     It writes sessionToken onto a pipe, duplicates the pipe onto file
+     descriptor 0, and executes:
+
+           openconnect --cookie-on-stdin --servercert <certHash> \
+               [--script <path>] [-i <name>] <serverURL>
+
+     The options are as follows:
+
+     -interface name
+             Name the tunnel device (openconnect(8) -i).
+
+     -vpnc-script path
+             Configuration script for openconnect(8) (--script).  When unset,
+             openconnect(8) uses its built-in default, which installs a
+             default route and rewrites resolv.conf(5).  Point it at
+             umvpn-vpnc-script-plain(8) for an interface-only setup.
+
+EXIT STATUS
+     On success umvpn does not return; it replaces itself with openconnect(8),
+     whose exit status becomes its own.  umvpn exits non-zero, without running
+     openconnect(8), if the handoff record is malformed, if openconnect(8) is
+     not found in PATH, or if the execve(2) fails.
+
+SEE ALSO
+     umvpn-auth(1), umvpn-vpnc-script-plain(8), openconnect(8), doas(1)
+
+CAVEATS
+     openconnect(8) must be present in PATH.  Unlike earlier versions, umvpn
+     does not print a fallback command if openconnect(8) is missing.
+
+AUTHORS
+     Runxi Yu <runxiyu@umich.edu>
+
+Wolverine Labs                   July 10, 2026                  Wolverine Labs
+
+UMVPN-VPNC-SCRIPT-PLAIN(8)  System Manager's Manual UMVPN-VPNC-SCRIPT-PLAIN(8)
+
+NAME
+     umvpn-vpnc-script-plain - minimal vpnc-script for openconnect
+
+SYNOPSIS
+     umvpn -vpnc-script path/to/umvpn-vpnc-script-plain
+
+DESCRIPTION
+     The umvpn-vpnc-script-plain utility is a minimal vpnc-script for
+     openconnect(8).  openconnect(8) delegates all interface, route, and DNS
+     configuration to an external script, passing the configuration in the
+     environment.  The stock script installs a default route and rewrites
+     resolv.conf(5); umvpn-vpnc-script-plain only brings the tunnel device up,
+     sets the MTU openconnect(8) negotiated, and assigns the tunnel address as
+     a host address.
+
+SEE ALSO
+     umvpn(8), umvpn-auth(1), openconnect(8), ip(8)
+
+CAVEATS
+     umvpn-vpnc-script-plain requires ip(8) (iproute2) in PATH and runs with
+     the privileges it inherits from openconnect(8).
+
+AUTHORS
+     Runxi Yu <runxiyu@umich.edu>
+
+Wolverine Labs                   July 10, 2026                  Wolverine Labs
