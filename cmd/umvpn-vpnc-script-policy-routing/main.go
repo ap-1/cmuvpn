@@ -24,7 +24,7 @@ func ip(fatal bool, args ...string) {
 	}
 }
 
-func splitIncludes(v6 bool, dev, prefix string) {
+func splitIncludes(v6 bool, dev, prefix, gwIIF string) {
 	n, err := strconv.Atoi(os.Getenv(prefix))
 	if err != nil {
 		return
@@ -49,8 +49,44 @@ func splitIncludes(v6 bool, dev, prefix string) {
 		}
 
 		args = append(args, "route", "replace", cidr, "dev", dev)
+		if gwIIF != "" {
+			args = append(args, "table", vpnTable)
+		}
+
 		ip(false, args...)
 		slog.Info("added split-include route", "net", cidr, "dev", dev)
+	}
+}
+
+func gatewayRules(add, v6 bool, prefix, gwIIF string) {
+	n, err := strconv.Atoi(os.Getenv(prefix))
+	if err != nil {
+		return
+	}
+
+	op := "del"
+	if add {
+		op = "add"
+	}
+
+	for i := range n {
+		base := fmt.Sprintf("%s_%d_", prefix, i)
+		addr := os.Getenv(base + "ADDR")
+		masklen := os.Getenv(base + "MASKLEN")
+
+		if addr == "" || masklen == "" {
+			continue
+		}
+
+		cidr := addr + "/" + masklen
+
+		args := []string{}
+		if v6 {
+			args = append(args, "-6")
+		}
+
+		args = append(args, "rule", op, "iif", gwIIF, "to", cidr, "table", vpnTable, "pref", "99")
+		ip(false, args...)
 	}
 }
 
@@ -137,13 +173,27 @@ func main() {
 			slog.Warn("no INTERNAL_IP6_ADDRESS", "dev", dev)
 		}
 
-		splitIncludes(false, dev, "CISCO_SPLIT_INC")
-		splitIncludes(true, dev, "CISCO_IPV6_SPLIT_INC")
+		gwIIF := os.Getenv("UMVPN_GATEWAY_IIF")
+
+		splitIncludes(false, dev, "CISCO_SPLIT_INC", gwIIF)
+		splitIncludes(true, dev, "CISCO_IPV6_SPLIT_INC", gwIIF)
+
+		if gwIIF != "" {
+			gatewayRules(true, false, "CISCO_SPLIT_INC", gwIIF)
+			gatewayRules(true, true, "CISCO_IPV6_SPLIT_INC", gwIIF)
+		}
+
 		setupPolicyRouting(dev,
 			os.Getenv("INTERNAL_IP4_ADDRESS"),
 			os.Getenv("INTERNAL_IP6_ADDRESS"))
 	case "disconnect":
 		if dev != "" {
+			gwIIF := os.Getenv("UMVPN_GATEWAY_IIF")
+			if gwIIF != "" {
+				gatewayRules(false, false, "CISCO_SPLIT_INC", gwIIF)
+				gatewayRules(false, true, "CISCO_IPV6_SPLIT_INC", gwIIF)
+			}
+
 			teardownPolicyRouting(dev,
 				os.Getenv("INTERNAL_IP4_ADDRESS"),
 				os.Getenv("INTERNAL_IP6_ADDRESS"))

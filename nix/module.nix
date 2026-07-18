@@ -17,53 +17,63 @@ let
 in
 {
   options.services.umvpn = {
-    enable = lib.mkEnableOption "headless CMU VPN tunnel via openconnect";
+    enable = lib.mkEnableOption "the CMU VPN tunnel";
 
     package = lib.mkOption {
       type = lib.types.package;
       default = pkgs.umvpn;
       defaultText = lib.literalExpression "pkgs.umvpn";
-      description = "Package providing umvpn, umvpn-auth, and the vpnc-script.";
+      description = "umvpn package";
     };
 
     server = lib.mkOption {
       type = lib.types.str;
       default = "vpn.cmu.edu";
-      description = "VPN concentrator hostname.";
+      description = "VPN concentrator hostname";
     };
 
     group = lib.mkOption {
       type = lib.types.str;
       default = "Full VPN";
-      description = "Tunnel group alias to request.";
+      description = "Tunnel group alias";
     };
 
     interface = lib.mkOption {
       type = lib.types.str;
       default = "cmu0";
-      description = "Name of the tunnel device.";
+      description = "Tunnel device name";
     };
 
     username = lib.mkOption {
       type = lib.types.str;
-      description = "Andrew userID of the service account.";
+      description = "Andrew userID";
     };
 
     passwordFile = lib.mkOption {
       type = lib.types.str;
-      description = "Path to a file containing the Andrew password.";
+      description = "File with the Andrew password";
     };
 
     privateKeyFile = lib.mkOption {
       type = lib.types.str;
-      description = "Path to a file containing the Duo passkey private key (PKCS#8 PEM).";
+      description = "File with the Duo passkey key (PKCS#8 PEM)";
     };
 
     vpncScript = lib.mkOption {
       type = lib.types.str;
       default = "${cfg.package}/bin/umvpn-vpnc-script-policy-routing";
       defaultText = lib.literalExpression ''"''${config.services.umvpn.package}/bin/umvpn-vpnc-script-policy-routing"'';
-      description = "vpnc-script that openconnect delegates routing to.";
+      description = "vpnc-script for openconnect";
+    };
+
+    gateway = {
+      enable = lib.mkEnableOption "subnet-gateway routing";
+
+      ingressInterface = lib.mkOption {
+        type = lib.types.str;
+        default = "tailscale0";
+        description = "Ingress interface for forwarded traffic";
+      };
     };
   };
 
@@ -73,6 +83,10 @@ in
       after = [ "network-online.target" ];
       wants = [ "network-online.target" ];
       wantedBy = [ "multi-user.target" ];
+
+      environment = lib.mkIf cfg.gateway.enable {
+        UMVPN_GATEWAY_IIF = cfg.gateway.ingressInterface;
+      };
 
       path = [
         cfg.package
