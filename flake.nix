@@ -20,25 +20,6 @@
       ];
       forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
 
-      mkUmvpn =
-        pkgs:
-        pkgs.buildGoModule {
-          pname = "umvpn";
-          version = "0.1.0";
-
-          src = pkgs.lib.cleanSource ./.;
-
-          vendorHash = null;
-
-          meta = {
-            description = "Headless CMU VPN authentication for openconnect";
-            homepage = "https://codeberg.org/ScottyLabs/umvpn";
-            license = pkgs.lib.licenses.bsd3;
-            mainProgram = "umvpn";
-            platforms = pkgs.lib.platforms.linux;
-          };
-        };
-
       treefmtEval = forAllSystems (
         pkgs:
         treefmt-nix.lib.evalModule pkgs {
@@ -49,11 +30,13 @@
     in
     {
       overlays.default = final: _prev: {
-        umvpn = mkUmvpn final;
+        umvpn = final.callPackage ./nix/package.nix { };
       };
 
+      nixosModules.default = ./nix/module.nix;
+
       packages = forAllSystems (pkgs: rec {
-        umvpn = mkUmvpn pkgs;
+        umvpn = pkgs.callPackage ./nix/package.nix { };
         default = umvpn;
       });
 
