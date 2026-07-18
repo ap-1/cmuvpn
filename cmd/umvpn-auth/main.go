@@ -14,8 +14,8 @@ import (
 	"strings"
 
 	"codeberg.org/ScottyLabs/umvpn/internal/anyconnect"
-	"codeberg.org/ScottyLabs/umvpn/internal/sso"
 	"codeberg.org/ScottyLabs/umvpn/internal/record"
+	"codeberg.org/ScottyLabs/umvpn/internal/sso"
 )
 
 func main() {

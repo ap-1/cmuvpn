@@ -13,12 +13,12 @@ import (
 )
 
 var (
-	formRe   = regexp.MustCompile(`(?is)<form\b[^>]*>.*?</form>`)
-	actionRe = regexp.MustCompile(`(?is)\baction\s*=\s*["']([^"']*)["']`)
-	methodRe = regexp.MustCompile(`(?is)\bmethod\s*=\s*["']([^"']*)["']`)
-	inputRe  = regexp.MustCompile(`(?is)<input\b[^>]*>`)
-	nameRe   = regexp.MustCompile(`(?is)\bname\s*=\s*["']([^"']*)["']`)
-	valueRe  = regexp.MustCompile(`(?is)\bvalue\s*=\s*["']([^"']*)["']`)
+	formRe       = regexp.MustCompile(`(?is)<form\b[^>]*>.*?</form>`)
+	actionRe     = regexp.MustCompile(`(?is)\baction\s*=\s*["']([^"']*)["']`)
+	methodRe     = regexp.MustCompile(`(?is)\bmethod\s*=\s*["']([^"']*)["']`)
+	inputRe      = regexp.MustCompile(`(?is)<input\b[^>]*>`)
+	nameRe       = regexp.MustCompile(`(?is)\bname\s*=\s*["']([^"']*)["']`)
+	valueRe      = regexp.MustCompile(`(?is)\bvalue\s*=\s*["']([^"']*)["']`)
 	cookieLitRe  = regexp.MustCompile(`document\.cookie\s*=\s*["']([^"'=;]+)=([^"';]+)`)
 	cookieCatRe  = regexp.MustCompile(`document\.cookie\s*=\s*["']([^"'=;]+)=["']\s*\+\s*["']([^"';]+)`)
 	autoSubmitRe = regexp.MustCompile(`(?is)onload\s*=|\.submit\s*\(`)
