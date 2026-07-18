@@ -1,14 +1,16 @@
 UMVPN-AUTH(1)               General Commands Manual              UMVPN-AUTH(1)
 
 NAME
-     umvpn-auth - authenticate to the University of Michigan VPN headlessly
+     umvpn-auth - authenticate to the Carnegie Mellon University VPN
+     headlessly
 
 SYNOPSIS
-     umvpn-auth [-server host] [-group name] [-rpid host] [-v] [-probe]
+     umvpn-auth [-server host] [-group name] [-v] [-probe]
 
 DESCRIPTION
-     The umvpn-auth utility authenticates to the University of Michigan Cisco
-     AnyConnect VPN.  It is intended to be used with umvpn(8) in this fashion:
+     The umvpn-auth utility authenticates to the Carnegie Mellon University
+     Cisco AnyConnect VPN.  It is intended to be used with umvpn(8) in this
+     fashion:
 
            produce-credentials | umvpn-auth | doas umvpn
 
@@ -17,10 +19,10 @@ DESCRIPTION
 
            USERNAME \0 PASSWORD \0 PRIVKEY_PEM \0
 
-     USERNAME     The U-M uniqname.
-     PASSWORD     The Okta password.
-     PRIVKEY_PEM  The PKCS#8 private key of the Okta passkey, in PEM form, for
-                  example as exported from KeePassXC.
+     USERNAME     The Andrew userID.
+     PASSWORD     The Andrew password.
+     PRIVKEY_PEM  The PKCS#8 private key of the Duo passkey, in PEM form, for
+                  example as exported from Bitwarden/Vaultwarden or KeePassXC.
 
      umvpn-auth then runs three stages:
 
@@ -28,12 +30,13 @@ DESCRIPTION
           which yields the single sign-on login URL, the name of the token
           cookie, and an opaque continuation blob.
 
-     2.   The Okta Identity Engine login.  umvpn-auth submits the uniqname and
-          password over Okta's /idp/idx state machine, then answers the
-          passkey challenge by signing a WebAuthn assertion in process with
-          PRIVKEY_PEM, with no browser and no external authenticator.  It then
-          follows the SAML hand-back through the intervening auto-submitting
-          forms until the concentrator sets the token cookie.
+     2.   The CMU Web Login sign-on.  umvpn-auth submits the userID and
+          password to the Shibboleth identity provider at login.cmu.edu, then
+          clears the Duo Universal Prompt by signing a WebAuthn assertion in
+          process with PRIVKEY_PEM, with no browser and no external
+          authenticator.  It then follows the SAML hand-back through the
+          intervening auto-submitting forms until the concentrator sets the
+          token cookie.
 
      3.   The Cisco auth-reply, which returns the session token and the server
           certificate hash.
@@ -49,19 +52,14 @@ DESCRIPTION
      The options are as follows:
 
      -server host
-             Hostname of the VPN concentrator.  Defaults to
-             umvpn.umnet.umich.edu.  If the concentrator responds with an HTTP
-             redirect to a load-balanced backend, umvpn-auth follows it before
-             authenticating.
+             Hostname of the VPN concentrator.  Defaults to vpn.cmu.edu.  If
+             the concentrator responds with an HTTP redirect to a load-
+             balanced backend, umvpn-auth follows it before authenticating.
 
      -group name
-             Tunnel group to request.  Defaults to umvpn-all-traffic, which
-             routes all traffic through the VPN.
-
-     -rpid host
-             WebAuthn relying-party ID (origin host) to sign the passkey
-             assertion against.  By default it is derived from the host of the
-             Okta sign-in page.
+             Tunnel group to request.  Defaults to Full VPN, which routes all
+             traffic through the VPN.  Campus VPN is the split-tunnel group
+             that routes only campus-bound traffic.
 
      -verbose
              Verbosely log to standard error.
@@ -70,9 +68,10 @@ EXIT STATUS
      The umvpn-auth utility exits 0 on success, and >0 if an error occurs.
 
 SEE ALSO
-     umvpn(8), umvpn-vpnc-script-plain(8), openconnect(8)
+     umvpn(8), umvpn-vpnc-script-policy-routing(8), openconnect(8)
 
-     U-M Net VPN: https://its.umich.edu/enterprise/wifi-networks/vpn
+     CMU VPN:
+     https://www.cmu.edu/computing/services/endpoint/network-access/vpn/
 
 AUTHORS
      Runxi Yu <runxiyu@umich.edu>
@@ -82,7 +81,7 @@ Wolverine Labs                   July 10, 2026                  Wolverine Labs
 UMVPN(8)                    System Manager's Manual                   UMVPN(8)
 
 NAME
-     umvpn - establish the University of Michigan VPN tunnel
+     umvpn - establish the Carnegie Mellon University VPN tunnel
 
 SYNOPSIS
      umvpn [-interface name] [-vpnc-script path]
@@ -116,7 +115,8 @@ DESCRIPTION
              Configuration script for openconnect(8) (--script).  When unset,
              openconnect(8) uses its built-in default, which installs a
              default route and rewrites resolv.conf(5).  Point it at
-             umvpn-vpnc-script-plain(8) for an interface-only setup.
+             umvpn-vpnc-script-policy-routing(8) to confine VPN routes to a
+             dedicated table.
 
 EXIT STATUS
      On success umvpn does not return; it replaces itself with openconnect(8),
@@ -125,7 +125,8 @@ EXIT STATUS
      not found in PATH, or if the execve(2) fails.
 
 SEE ALSO
-     umvpn-auth(1), umvpn-vpnc-script-plain(8), openconnect(8), doas(1)
+     umvpn-auth(1), umvpn-vpnc-script-policy-routing(8), openconnect(8),
+     doas(1)
 
 CAVEATS
      openconnect(8) must be present in PATH.  Unlike earlier versions, umvpn
@@ -168,8 +169,7 @@ DESCRIPTION
      rules that reference it.
 
 SEE ALSO
-     umvpn(8), umvpn-auth(1), umvpn-vpnc-script-plain(8), openconnect(8),
-     ip(8), ip-rule(8)
+     umvpn(8), umvpn-auth(1), openconnect(8), ip(8), ip-rule(8)
 
 CAVEATS
      umvpn-vpnc-script-policy-routing requires ip(8) (iproute2) in PATH and

@@ -3,7 +3,7 @@
 .Os Wolverine Labs
 .Sh NAME
 .Nm umvpn
-.Nd establish the University of Michigan VPN tunnel
+.Nd establish the Carnegie Mellon University VPN tunnel
 .Sh SYNOPSIS
 .Nm
 .Op Fl interface Ar name
@@ -62,8 +62,8 @@ uses its built-in default,
 which installs a default route and rewrites
 .Xr resolv.conf 5 .
 Point it at
-.Xr umvpn-vpnc-script-plain 8
-for an interface-only setup.
+.Xr umvpn-vpnc-script-policy-routing 8
+to confine VPN routes to a dedicated table.
 .El
 .Sh EXIT STATUS
 On success
@@ -85,7 +85,7 @@ or if the
 fails.
 .Sh SEE ALSO
 .Xr umvpn-auth 1 ,
-.Xr umvpn-vpnc-script-plain 8 ,
+.Xr umvpn-vpnc-script-policy-routing 8 ,
 .Xr openconnect 8 ,
 .Xr doas 1
 .Sh CAVEATS

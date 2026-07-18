@@ -3,18 +3,17 @@
 .Os Wolverine Labs
 .Sh NAME
 .Nm umvpn-auth
-.Nd authenticate to the University of Michigan VPN headlessly
+.Nd authenticate to the Carnegie Mellon University VPN headlessly
 .Sh SYNOPSIS
 .Nm
 .Op Fl server Ar host
 .Op Fl group Ar name
-.Op Fl rpid Ar host
 .Op Fl v
 .Op Fl probe
 .Sh DESCRIPTION
 The
 .Nm
-utility authenticates to the University of Michigan Cisco AnyConnect VPN.
+utility authenticates to the Carnegie Mellon University Cisco AnyConnect VPN.
 It is intended to be used with
 .Xr umvpn 8
 in this fashion:
@@ -32,12 +31,12 @@ USERNAME \e0 PASSWORD \e0 PRIVKEY_PEM \e0
 .Pp
 .Bl -tag -width PRIVKEY_PEM -compact
 .It Ar USERNAME
-The U-M uniqname.
+The Andrew userID.
 .It Ar PASSWORD
-The Okta password.
+The Andrew password.
 .It Ar PRIVKEY_PEM
-The PKCS#8 private key of the Okta passkey, in PEM form,
-for example as exported from KeePassXC.
+The PKCS#8 private key of the Duo passkey, in PEM form,
+for example as exported from Bitwarden/Vaultwarden or KeePassXC.
 .El
 .Pp
 .Nm
@@ -49,12 +48,11 @@ which yields the single sign-on login URL,
 the name of the token cookie,
 and an opaque continuation blob.
 .It
-The Okta Identity Engine login.
+The CMU Web Login sign-on.
 .Nm
-submits the uniqname and password over Okta's
-.Pa /idp/idx
-state machine,
-then answers the passkey challenge
+submits the userID and password to the Shibboleth
+identity provider at login.cmu.edu,
+then clears the Duo Universal Prompt
 by signing a WebAuthn assertion in process with
 .Ar PRIVKEY_PEM ,
 with no browser and no external authenticator.
@@ -86,7 +84,7 @@ The options are as follows:
 .It Fl server Ar host
 Hostname of the VPN concentrator.
 Defaults to
-.Sy umvpn.umnet.umich.edu .
+.Sy vpn.cmu.edu .
 If the concentrator responds with an HTTP redirect
 to a load-balanced backend,
 .Nm
@@ -94,13 +92,10 @@ follows it before authenticating.
 .It Fl group Ar name
 Tunnel group to request.
 Defaults to
-.Cm umvpn-all-traffic ,
+.Cm "Full VPN" ,
 which routes all traffic through the VPN.
-.It Fl rpid Ar host
-WebAuthn relying-party ID
-.Pq origin host
-to sign the passkey assertion against.
-By default it is derived from the host of the Okta sign-in page.
+.Cm "Campus VPN"
+is the split-tunnel group that routes only campus-bound traffic.
 .It Fl verbose
 Verbosely log to standard error.
 .El
@@ -108,9 +103,9 @@ Verbosely log to standard error.
 .Ex -std
 .Sh SEE ALSO
 .Xr umvpn 8 ,
-.Xr umvpn-vpnc-script-plain 8 ,
+.Xr umvpn-vpnc-script-policy-routing 8 ,
 .Xr openconnect 8
 .Pp
-.Lk https://its.umich.edu/enterprise/wifi-networks/vpn U-M Net VPN
+.Lk https://www.cmu.edu/computing/services/endpoint/network-access/vpn/ CMU VPN
 .Sh AUTHORS
 .An Runxi Yu Aq Mt runxiyu@umich.edu
