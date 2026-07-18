@@ -24,6 +24,23 @@ func ip(fatal bool, args ...string) {
 	}
 }
 
+func nat(add bool, dev string) {
+	op := "-D"
+	if add {
+		op = "-A"
+	}
+
+	for _, bin := range []string{"iptables", "ip6tables"} {
+		cmd := exec.Command(bin, "-t", "nat", op, "POSTROUTING", "-o", dev, "-j", "MASQUERADE") //nolint:noctx,gosec
+		cmd.Stdout = os.Stderr
+		cmd.Stderr = os.Stderr
+
+		if err := cmd.Run(); err != nil {
+			slog.Error("nat failed", "bin", bin, "op", op, "err", err)
+		}
+	}
+}
+
 func splitIncludes(v6 bool, dev, prefix, gwIIF string) {
 	n, err := strconv.Atoi(os.Getenv(prefix))
 	if err != nil {
@@ -181,6 +198,7 @@ func main() {
 		if gwIIF != "" {
 			gatewayRules(true, false, "CISCO_SPLIT_INC", gwIIF)
 			gatewayRules(true, true, "CISCO_IPV6_SPLIT_INC", gwIIF)
+			nat(true, dev)
 		}
 
 		setupPolicyRouting(dev,
@@ -190,6 +208,7 @@ func main() {
 		if dev != "" {
 			gwIIF := os.Getenv("UMVPN_GATEWAY_IIF")
 			if gwIIF != "" {
+				nat(false, dev)
 				gatewayRules(false, false, "CISCO_SPLIT_INC", gwIIF)
 				gatewayRules(false, true, "CISCO_IPV6_SPLIT_INC", gwIIF)
 			}

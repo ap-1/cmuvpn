@@ -92,6 +92,7 @@ in
         cfg.package
         pkgs.openconnect
         pkgs.iproute2
+        pkgs.iptables
       ];
 
       serviceConfig = {
