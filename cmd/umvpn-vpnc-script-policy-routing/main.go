@@ -37,6 +37,7 @@ func splitIncludes(v6 bool, dev, prefix string) {
 
 		if addr == "" || masklen == "" {
 			slog.Warn("skipping split-include route with missing fields", "index", i)
+
 			continue
 		}
 
