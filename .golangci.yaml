@@ -23,6 +23,7 @@ linters:
     - noinlineerr      # thought about it, inline errors actually make sense
     - depguard         # not for here
     - err113           # basically all errors here are just human facing
+    - tagliatelle      # Duo's JSON API is snake_case, not our choice
 
   settings:
     perfsprint:

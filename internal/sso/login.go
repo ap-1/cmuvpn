@@ -19,31 +19,21 @@ type Params struct {
 	SSOURL     string
 	Backend    string
 	CookieName string
-	RPID       string
 	Creds      Credentials
 }
 
 func Login(ctx context.Context, p Params) (string, error) {
-	page, resp, err := loadSignInPage(ctx, p.Client, p.Log, p.SSOURL) //nolint:bodyclose
+	page, resp, err := loadSignInPage(ctx, p.Client, p.Log, p.SSOURL)
 	if err != nil {
 		return "", fmt.Errorf("load sign-in page: %w", err)
 	}
 
-	base := resp.Request.URL.Scheme + "://" + resp.Request.URL.Host
-
-	rpID := p.RPID
-	if rpID == "" {
-		rpID = resp.Request.URL.Host
-	}
-
-	stateToken, err := scrapeStateToken(page)
+	cc, err := submitPassword(ctx, p.Client, p.Log, page, resp, p.Creds)
 	if err != nil {
 		return "", err
 	}
 
-	oc := &oktaClient{http: p.Client, base: base, rpID: rpID, log: p.Log.With("stage", "idx")}
-
-	successHref, err := oc.authenticate(ctx, stateToken, p.Creds)
+	successHref, err := cc.authenticate(ctx, p.Creds)
 	if err != nil {
 		return "", err
 	}
@@ -66,30 +56,13 @@ func Probe(ctx context.Context, p Params) error {
 		return err
 	}
 
-	base := resp.Request.URL.Scheme + "://" + resp.Request.URL.Host
+	p.Log.Info("sign-in page reached", "url", resp.Request.URL.String())
 
-	rpID := p.RPID
-	if rpID == "" {
-		rpID = resp.Request.URL.Host
+	if !passwordFormRe.Match(page) {
+		return fmt.Errorf("did not reach Shibboleth password form (sign-in page was %d bytes)", len(page))
 	}
 
-	p.Log.Info("sign-in page reached", "okta-base", base, "rpID", rpID, "url", resp.Request.URL.String())
-
-	stateToken, err := scrapeStateToken(page)
-	if err != nil {
-		return fmt.Errorf("%w (sign-in page was %d bytes)", err, len(page))
-	}
-
-	p.Log.Info("scraped stateToken", "len", len(stateToken))
-
-	oc := &oktaClient{http: p.Client, base: base, rpID: rpID, log: p.Log.With("stage", "idx")}
-
-	r, err := oc.introspect(ctx, stateToken)
-	if err != nil {
-		return fmt.Errorf("introspect: %w", err)
-	}
-
-	p.Log.Info("introspect ok", "remediations", remediationNames(r))
+	p.Log.Info("shibboleth password form reached")
 
 	return nil
 }
@@ -106,7 +79,7 @@ func loadSignInPage(ctx context.Context, client *http.Client, log *slog.Logger, 
 	}
 
 	return relay(ctx, client, log.With("stage", "signin"), resp, func(page []byte, _ *http.Response) bool {
-		return stateTokenRe.Match(page)
+		return passwordFormRe.Match(page)
 	})
 }
 

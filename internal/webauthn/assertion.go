@@ -17,7 +17,7 @@ type Assertion struct {
 	Signature         []byte
 }
 
-func Sign(rpID, challenge string, keyPEM []byte) (*Assertion, error) {
+func Sign(rpID, origin, challenge string, keyPEM []byte) (*Assertion, error) {
 	block, _ := pem.Decode(keyPEM)
 	if block == nil {
 		return nil, fmt.Errorf("private key is not valid PEM")
@@ -34,7 +34,7 @@ func Sign(rpID, challenge string, keyPEM []byte) (*Assertion, error) {
 	}
 
 	clientData := []byte(`{"type":"webauthn.get","challenge":"` + challenge +
-		`","origin":"https://` + rpID + `","crossOrigin":false}`)
+		`","origin":"` + origin + `","crossOrigin":false}`)
 
 	rpHash := sha256.Sum256([]byte(rpID))
 	authData := append([]byte{}, rpHash[:]...)

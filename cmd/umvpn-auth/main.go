@@ -13,15 +13,14 @@ import (
 	"os"
 	"strings"
 
-	"codeberg.org/wolverines/umvpn/internal/anyconnect"
-	"codeberg.org/wolverines/umvpn/internal/sso"
-	"codeberg.org/wolverines/umvpn/internal/record"
+	"codeberg.org/ScottyLabs/umvpn/internal/anyconnect"
+	"codeberg.org/ScottyLabs/umvpn/internal/sso"
+	"codeberg.org/ScottyLabs/umvpn/internal/record"
 )
 
 func main() {
-	server := flag.String("server", "umvpn.umnet.umich.edu", "VPN concentrator hostname")
-	group := flag.String("group", "umvpn-all-traffic", "tunnel group name")
-	rpid := flag.String("rpid", "", "WebAuthn rpID host (default: derived from the sign-in page)")
+	server := flag.String("server", "vpn.cmu.edu", "VPN concentrator hostname")
+	group := flag.String("group", "Full VPN", "tunnel group name")
 	verbose := flag.Bool("verbose", false, "enable verbose logging")
 	probe := flag.Bool("probe", false, "credential-free diagnostic: run the pre-credential stages, then exit")
 
@@ -33,7 +32,7 @@ func main() {
 	tr := &http.Transport{TLSClientConfig: &tls.Config{}}
 	jar, _ := cookiejar.New(nil)
 
-	plain, ssoClient := &http.Client{Transport: tr}, &http.Client{Transport: tr, Jar: jar}
+	plain, ssoClient := &http.Client{Transport: tr}, &http.Client{Transport: uaTransport{tr}, Jar: jar}
 
 	var creds sso.Credentials
 
@@ -70,7 +69,6 @@ func main() {
 		SSOURL:     ch.URL,
 		Backend:    backend,
 		CookieName: ch.CookieName,
-		RPID:       *rpid,
 	}
 
 	if *probe {
@@ -83,13 +81,13 @@ func main() {
 		return
 	}
 
-	logger.Info("okta")
+	logger.Info("sso")
 
 	params.Creds = creds
 
 	token, err := sso.Login(ctx, params)
 	if err != nil {
-		log.Fatalf("okta: %v", err)
+		log.Fatalf("sso: %v", err)
 	}
 
 	logger.Info("auth-reply")
@@ -157,4 +155,16 @@ func readCreds(r io.Reader) (sso.Credentials, error) {
 	}
 
 	return cr, nil
+}
+
+const browserUA = "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+
+type uaTransport struct{ rt http.RoundTripper }
+
+func (t uaTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	if req.Header.Get("User-Agent") == "" {
+		req.Header.Set("User-Agent", browserUA)
+	}
+
+	return t.rt.RoundTrip(req) //nolint:wrapcheck // transports return the underlying error unwrapped
 }

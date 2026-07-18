@@ -9,7 +9,7 @@ import (
 	"os/exec"
 	"syscall"
 
-	"codeberg.org/wolverines/umvpn/internal/record"
+	"codeberg.org/ScottyLabs/umvpn/internal/record"
 )
 
 func main() {
