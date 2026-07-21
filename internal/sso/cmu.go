@@ -128,28 +128,26 @@ func (c *cmuClient) preAuth(ctx context.Context) error {
 		return fmt.Errorf("payload: %w", err)
 	}
 
-	if _, err := c.get(ctx, "/pre_authn/initialization?authkey="+ak+"&is_ipad=false"); err != nil {
-		return fmt.Errorf("pre_authn init: %w", err)
-	}
-
 	raw, err := c.get(ctx, "/pre_authn/evaluation?authkey="+ak+"&browser_features="+bf+"&local_trust_choice=undecided")
 	if err != nil {
 		return fmt.Errorf("pre_authn eval: %w", err)
 	}
 
 	var ev struct {
-		Factors struct {
-			Factors []struct {
-				FactorType string `json:"factor_type"`
-			} `json:"factors"`
-		} `json:"available_unified_auth_factors"`
+		AuthFactorsContext struct {
+			AvailableUnifiedAuthFactors struct {
+				Factors []struct {
+					FactorType string `json:"factor_type"`
+				} `json:"factors"`
+			} `json:"available_unified_auth_factors"`
+		} `json:"auth_factors_context"`
 	}
 	if err := json.Unmarshal(raw, &ev); err != nil {
 		return fmt.Errorf("pre_authn eval decode: %w", err)
 	}
 
-	offered := make([]string, 0, len(ev.Factors.Factors))
-	for _, f := range ev.Factors.Factors {
+	offered := make([]string, 0, len(ev.AuthFactorsContext.AvailableUnifiedAuthFactors.Factors))
+	for _, f := range ev.AuthFactorsContext.AvailableUnifiedAuthFactors.Factors {
 		if f.FactorType == "platform" {
 			return nil
 		}
