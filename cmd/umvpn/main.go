@@ -10,6 +10,7 @@ import (
 	"syscall"
 
 	"codeberg.org/ScottyLabs/umvpn/internal/record"
+	"golang.org/x/sys/unix"
 )
 
 func main() {
@@ -52,7 +53,7 @@ func main() {
 		log.Fatalf("close cookie pipe: %v", err)
 	}
 
-	if err := syscall.Dup3(int(cookieReader.Fd()), 0, 0); err != nil {
+	if err := unix.Dup2(int(cookieReader.Fd()), 0); err != nil {
 		log.Fatalf("dup cookie pipe onto stdin: %v", err)
 	}
 
