@@ -1,8 +1,8 @@
 .Dd July 10, 2026
-.Dt UMVPN 8
+.Dt CMUVPN 8
 .Os Wolverine Labs
 .Sh NAME
-.Nm umvpn
+.Nm cmuvpn
 .Nd establish the Carnegie Mellon University VPN tunnel
 .Sh SYNOPSIS
 .Nm
@@ -10,7 +10,7 @@
 .Op Fl vpnc-script Ar path
 .Sh DESCRIPTION
 .Nm reads the three values that
-.Xr umvpn-auth 1
+.Xr cmuvpn-auth 1
 produces
 and replaces itself, via
 .Xr execve 2 ,
@@ -27,7 +27,7 @@ is normally run as root, typically via
 or
 .Xr sudo 8 :
 .Bd -literal -offset indent
-produce-credentials | umvpn-auth | doas umvpn
+produce-credentials | cmuvpn-auth | doas cmuvpn
 .Ed
 .Pp
 .Nm
@@ -62,7 +62,7 @@ uses its built-in default,
 which installs a default route and rewrites
 .Xr resolv.conf 5 .
 Point it at
-.Xr umvpn-vpnc-script-policy-routing 8
+.Xr cmuvpn-vpnc-script-policy-routing 8
 to confine VPN routes to a dedicated table.
 .El
 .Sh EXIT STATUS
@@ -84,8 +84,8 @@ or if the
 .Xr execve 2
 fails.
 .Sh SEE ALSO
-.Xr umvpn-auth 1 ,
-.Xr umvpn-vpnc-script-policy-routing 8 ,
+.Xr cmuvpn-auth 1 ,
+.Xr cmuvpn-vpnc-script-policy-routing 8 ,
 .Xr openconnect 8 ,
 .Xr doas 1
 .Sh CAVEATS

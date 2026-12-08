@@ -1,8 +1,8 @@
 .Dd July 10, 2026
-.Dt UMVPN-AUTH 1
+.Dt CMUVPN-AUTH 1
 .Os Wolverine Labs
 .Sh NAME
-.Nm umvpn-auth
+.Nm cmuvpn-auth
 .Nd authenticate to the Carnegie Mellon University VPN headlessly
 .Sh SYNOPSIS
 .Nm
@@ -15,10 +15,10 @@ The
 .Nm
 utility authenticates to the Carnegie Mellon University Cisco AnyConnect VPN.
 It is intended to be used with
-.Xr umvpn 8
+.Xr cmuvpn 8
 in this fashion:
 .Bd -literal -offset indent
-produce-credentials | umvpn-auth | doas umvpn
+produce-credentials | cmuvpn-auth | doas cmuvpn
 .Ed
 .Pp
 .Nm
@@ -69,7 +69,7 @@ On success,
 .Nm
 writes a record to standard output
 for
-.Xr umvpn 8
+.Xr cmuvpn 8
 to consume:
 .Bd -literal -offset indent
 certHash \e0 serverURL \e0 sessionToken \e0
@@ -102,8 +102,8 @@ Verbosely log to standard error.
 .Sh EXIT STATUS
 .Ex -std
 .Sh SEE ALSO
-.Xr umvpn 8 ,
-.Xr umvpn-vpnc-script-policy-routing 8 ,
+.Xr cmuvpn 8 ,
+.Xr cmuvpn-vpnc-script-policy-routing 8 ,
 .Xr openconnect 8
 .Pp
 .Lk https://www.cmu.edu/computing/services/endpoint/network-access/vpn/ CMU VPN

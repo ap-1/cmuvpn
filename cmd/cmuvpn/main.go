@@ -9,7 +9,7 @@ import (
 	"os/exec"
 	"syscall"
 
-	"codeberg.org/ScottyLabs/umvpn/internal/record"
+	"github.com/ap-1/cmuvpn/internal/record"
 	"golang.org/x/sys/unix"
 )
 

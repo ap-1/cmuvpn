@@ -13,9 +13,9 @@ import (
 	"os"
 	"strings"
 
-	"codeberg.org/ScottyLabs/umvpn/internal/anyconnect"
-	"codeberg.org/ScottyLabs/umvpn/internal/record"
-	"codeberg.org/ScottyLabs/umvpn/internal/sso"
+	"github.com/ap-1/cmuvpn/internal/anyconnect"
+	"github.com/ap-1/cmuvpn/internal/record"
+	"github.com/ap-1/cmuvpn/internal/sso"
 )
 
 func main() {
@@ -105,7 +105,7 @@ func main() {
 		log.Fatalf("write handoff: %v", err)
 	}
 
-	logger.Info("handed off to umvpn")
+	logger.Info("handed off to cmuvpn")
 }
 
 func newLogger(verbose bool) *slog.Logger {

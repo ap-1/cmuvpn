@@ -6,9 +6,9 @@
 }:
 
 let
-  cfg = config.services.umvpn;
+  cfg = config.services.cmuvpn;
 
-  credentials = pkgs.writeShellScript "umvpn-credentials" ''
+  credentials = pkgs.writeShellScript "cmuvpn-credentials" ''
     printf '%s\0%s\0%s\0' \
       ${lib.escapeShellArg cfg.username} \
       "$(cat ${lib.escapeShellArg cfg.passwordFile})" \
@@ -16,14 +16,14 @@ let
   '';
 in
 {
-  options.services.umvpn = {
+  options.services.cmuvpn = {
     enable = lib.mkEnableOption "the CMU VPN tunnel";
 
     package = lib.mkOption {
       type = lib.types.package;
-      default = pkgs.umvpn;
-      defaultText = lib.literalExpression "pkgs.umvpn";
-      description = "umvpn package";
+      default = pkgs.cmuvpn;
+      defaultText = lib.literalExpression "pkgs.cmuvpn";
+      description = "cmuvpn package";
     };
 
     server = lib.mkOption {
@@ -61,8 +61,8 @@ in
 
     vpncScript = lib.mkOption {
       type = lib.types.str;
-      default = "${cfg.package}/bin/umvpn-vpnc-script-policy-routing";
-      defaultText = lib.literalExpression ''"''${config.services.umvpn.package}/bin/umvpn-vpnc-script-policy-routing"'';
+      default = "${cfg.package}/bin/cmuvpn-vpnc-script-policy-routing";
+      defaultText = lib.literalExpression ''"''${config.services.cmuvpn.package}/bin/cmuvpn-vpnc-script-policy-routing"'';
       description = "vpnc-script for openconnect";
     };
 
@@ -78,14 +78,14 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    systemd.services.umvpn = {
-      description = "CMU VPN tunnel (openconnect via umvpn)";
+    systemd.services.cmuvpn = {
+      description = "CMU VPN tunnel (openconnect via cmuvpn)";
       after = [ "network-online.target" ];
       wants = [ "network-online.target" ];
       wantedBy = [ "multi-user.target" ];
 
       environment = lib.mkIf cfg.gateway.enable {
-        UMVPN_GATEWAY_IIF = cfg.gateway.ingressInterface;
+        CMUVPN_GATEWAY_IIF = cfg.gateway.ingressInterface;
       };
 
       path = [
@@ -96,11 +96,11 @@ in
       ];
 
       serviceConfig = {
-        ExecStart = pkgs.writeShellScript "umvpn-up" ''
+        ExecStart = pkgs.writeShellScript "cmuvpn-up" ''
           set -euo pipefail
           ${credentials} \
-            | umvpn-auth -server ${lib.escapeShellArg cfg.server} -group ${lib.escapeShellArg cfg.group} \
-            | umvpn -vpnc-script ${lib.escapeShellArg cfg.vpncScript} -interface ${lib.escapeShellArg cfg.interface}
+            | cmuvpn-auth -server ${lib.escapeShellArg cfg.server} -group ${lib.escapeShellArg cfg.group} \
+            | cmuvpn -vpnc-script ${lib.escapeShellArg cfg.vpncScript} -interface ${lib.escapeShellArg cfg.interface}
         '';
         Restart = "always";
         RestartSec = "10s";

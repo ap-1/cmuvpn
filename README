@@ -1,20 +1,20 @@
-UMVPN-AUTH(1)               General Commands Manual              UMVPN-AUTH(1)
+CMUVPN-AUTH(1)              General Commands Manual             CMUVPN-AUTH(1)
 
 NAME
-     umvpn-auth - authenticate to the Carnegie Mellon University VPN
+     cmuvpn-auth - authenticate to the Carnegie Mellon University VPN
      headlessly
 
 SYNOPSIS
-     umvpn-auth [-server host] [-group name] [-v] [-probe]
+     cmuvpn-auth [-server host] [-group name] [-v] [-probe]
 
 DESCRIPTION
-     The umvpn-auth utility authenticates to the Carnegie Mellon University
-     Cisco AnyConnect VPN.  It is intended to be used with umvpn(8) in this
+     The cmuvpn-auth utility authenticates to the Carnegie Mellon University
+     Cisco AnyConnect VPN.  It is intended to be used with cmuvpn(8) in this
      fashion:
 
-           produce-credentials | umvpn-auth | doas umvpn
+           produce-credentials | cmuvpn-auth | doas cmuvpn
 
-     umvpn-auth reads a credential record from standard input.  The record is
+     cmuvpn-auth reads a credential record from standard input.  The record is
      NUL-separated with three fields in this order:
 
            USERNAME \0 PASSWORD \0 PRIVKEY_PEM \0
@@ -24,13 +24,13 @@ DESCRIPTION
      PRIVKEY_PEM  The PKCS#8 private key of the Duo passkey, in PEM form, for
                   example as exported from Bitwarden/Vaultwarden or KeePassXC.
 
-     umvpn-auth then runs three stages:
+     cmuvpn-auth then runs three stages:
 
      1.   The Cisco aggregate-auth init handshake against the concentrator,
           which yields the single sign-on login URL, the name of the token
           cookie, and an opaque continuation blob.
 
-     2.   The CMU Web Login sign-on.  umvpn-auth submits the userID and
+     2.   The CMU Web Login sign-on.  cmuvpn-auth submits the userID and
           password to the Shibboleth identity provider at login.cmu.edu, then
           clears the Duo Universal Prompt by signing a WebAuthn assertion in
           process with PRIVKEY_PEM, with no browser and no external
@@ -41,12 +41,12 @@ DESCRIPTION
      3.   The Cisco auth-reply, which returns the session token and the server
           certificate hash.
 
-     On success, umvpn-auth writes a record to standard output for umvpn(8) to
-     consume:
+     On success, cmuvpn-auth writes a record to standard output for cmuvpn(8)
+     to consume:
 
            certHash \0 serverURL \0 sessionToken \0
 
-     On any failure, umvpn-auth writes nothing to standard output and exits
+     On any failure, cmuvpn-auth writes nothing to standard output and exits
      non-zero.
 
      The options are as follows:
@@ -54,7 +54,7 @@ DESCRIPTION
      -server host
              Hostname of the VPN concentrator.  Defaults to vpn.cmu.edu.  If
              the concentrator responds with an HTTP redirect to a load-
-             balanced backend, umvpn-auth follows it before authenticating.
+             balanced backend, cmuvpn-auth follows it before authenticating.
 
      -group name
              Tunnel group to request.  Defaults to Full VPN, which routes all
@@ -65,10 +65,10 @@ DESCRIPTION
              Verbosely log to standard error.
 
 EXIT STATUS
-     The umvpn-auth utility exits 0 on success, and >0 if an error occurs.
+     The cmuvpn-auth utility exits 0 on success, and >0 if an error occurs.
 
 SEE ALSO
-     umvpn(8), umvpn-vpnc-script-policy-routing(8), openconnect(8)
+     cmuvpn(8), cmuvpn-vpnc-script-policy-routing(8), openconnect(8)
 
      CMU VPN:
      https://www.cmu.edu/computing/services/endpoint/network-access/vpn/
@@ -78,25 +78,25 @@ AUTHORS
 
 Wolverine Labs                   July 10, 2026                  Wolverine Labs
 
-UMVPN(8)                    System Manager's Manual                   UMVPN(8)
+CMUVPN(8)                   System Manager's Manual                  CMUVPN(8)
 
 NAME
-     umvpn - establish the Carnegie Mellon University VPN tunnel
+     cmuvpn - establish the Carnegie Mellon University VPN tunnel
 
 SYNOPSIS
-     umvpn [-interface name] [-vpnc-script path]
+     cmuvpn [-interface name] [-vpnc-script path]
 
 DESCRIPTION
-     reads the three values that umvpn-auth(1) produces and replaces itself,
+     reads the three values that cmuvpn-auth(1) produces and replaces itself,
      via execve(2), with openconnect(8), feeding the session cookie on
      standard input.
 
      Because openconnect(8) must create tunnel devices and configure routing,
-     umvpn is normally run as root, typically via doas(1) or sudo(8):
+     cmuvpn is normally run as root, typically via doas(1) or sudo(8):
 
-           produce-credentials | umvpn-auth | doas umvpn
+           produce-credentials | cmuvpn-auth | doas cmuvpn
 
-     umvpn reads a NUL-separated record of three fields from standard input:
+     cmuvpn reads a NUL-separated record of three fields from standard input:
 
            certHash \0 serverURL \0 sessionToken \0
 
@@ -115,21 +115,21 @@ DESCRIPTION
              Configuration script for openconnect(8) (--script).  When unset,
              openconnect(8) uses its built-in default, which installs a
              default route and rewrites resolv.conf(5).  Point it at
-             umvpn-vpnc-script-policy-routing(8) to confine VPN routes to a
+             cmuvpn-vpnc-script-policy-routing(8) to confine VPN routes to a
              dedicated table.
 
 EXIT STATUS
-     On success umvpn does not return; it replaces itself with openconnect(8),
-     whose exit status becomes its own.  umvpn exits non-zero, without running
-     openconnect(8), if the handoff record is malformed, if openconnect(8) is
-     not found in PATH, or if the execve(2) fails.
+     On success cmuvpn does not return; it replaces itself with
+     openconnect(8), whose exit status becomes its own.  cmuvpn exits non-
+     zero, without running openconnect(8), if the handoff record is malformed,
+     if openconnect(8) is not found in PATH, or if the execve(2) fails.
 
 SEE ALSO
-     umvpn-auth(1), umvpn-vpnc-script-policy-routing(8), openconnect(8),
+     cmuvpn-auth(1), cmuvpn-vpnc-script-policy-routing(8), openconnect(8),
      doas(1)
 
 CAVEATS
-     openconnect(8) must be present in PATH.  Unlike earlier versions, umvpn
+     openconnect(8) must be present in PATH.  Unlike earlier versions, cmuvpn
      does not print a fallback command if openconnect(8) is missing.
 
 AUTHORS
@@ -137,42 +137,42 @@ AUTHORS
 
 Wolverine Labs                   July 10, 2026                  Wolverine Labs
 
-UMVPN-VPNC-SCRIPT-POLICY-ROUTING(8)                    System Manager's Manual
+CMUVPN-VPNC-SCRIPT-POLICY-ROUTING(8)                   System Manager's Manual
 
 NAME
-     umvpn-vpnc-script-policy-routing - policy-routing vpnc-script for
+     cmuvpn-vpnc-script-policy-routing - policy-routing vpnc-script for
      openconnect
 
 SYNOPSIS
-     umvpn -vpnc-script path/to/umvpn-vpnc-script-policy-routing
+     cmuvpn -vpnc-script path/to/cmuvpn-vpnc-script-policy-routing
 
 DESCRIPTION
-     The umvpn-vpnc-script-policy-routing utility is a vpnc-script for
+     The cmuvpn-vpnc-script-policy-routing utility is a vpnc-script for
      openconnect(8).  openconnect(8) delegates all interface, route, and DNS
      configuration to an external script, passing the configuration in the
      environment.  The stock script installs a default route in the main table
-     and rewrites resolv.conf(5).  umvpn-vpnc-script-policy-routing instead
+     and rewrites resolv.conf(5).  cmuvpn-vpnc-script-policy-routing instead
      brings the tunnel device up, sets the MTU openconnect(8) negotiated,
      assigns the tunnel address as a host address, installs any split-include
      routes, and confines a default route through the tunnel to a dedicated
      routing table.
 
      The main routing table is left untouched, so ordinary traffic is
-     unaffected.  umvpn-vpnc-script-policy-routing adds ip-rule(8) entries
+     unaffected.  cmuvpn-vpnc-script-policy-routing adds ip-rule(8) entries
      that direct only traffic explicitly bound to the tunnel into our table,
      including one matching the output interface, which catches connections
      bound with SO_BINDTODEVICE(2) (for example curl --interface TUNDEV), and
      one matching the tunnel source address.
 
      The dedicated table number is a fixed constant, derived from the first 32
-     bits of `sha256("umvpn")', and is flushed on disconnect together with the
-     rules that reference it.
+     bits of `sha256("cmuvpn")', and is flushed on disconnect together with
+     the rules that reference it.
 
 SEE ALSO
-     umvpn(8), umvpn-auth(1), openconnect(8), ip(8), ip-rule(8)
+     cmuvpn(8), cmuvpn-auth(1), openconnect(8), ip(8), ip-rule(8)
 
 CAVEATS
-     umvpn-vpnc-script-policy-routing requires ip(8) (iproute2) in PATH and
+     cmuvpn-vpnc-script-policy-routing requires ip(8) (iproute2) in PATH and
      runs with the privileges it inherits from openconnect(8).
 
      The from rule matching the tunnel source address is installed only when

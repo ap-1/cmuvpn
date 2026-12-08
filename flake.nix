@@ -26,14 +26,14 @@
     in
     {
       overlays.default = final: _prev: {
-        umvpn = final.callPackage ./nix/package.nix { };
+        cmuvpn = final.callPackage ./nix/package.nix { };
       };
 
       nixosModules.default = ./nix/module.nix;
 
       packages = forAllSystems (pkgs: rec {
-        umvpn = pkgs.callPackage ./nix/package.nix { };
-        default = umvpn;
+        cmuvpn = pkgs.callPackage ./nix/package.nix { };
+        default = cmuvpn;
       });
 
       formatter = forAllSystems (pkgs: (treefmt pkgs).config.build.wrapper);

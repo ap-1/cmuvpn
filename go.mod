@@ -1,4 +1,4 @@
-module codeberg.org/ScottyLabs/umvpn
+module github.com/ap-1/cmuvpn
 
 go 1.26.0
 

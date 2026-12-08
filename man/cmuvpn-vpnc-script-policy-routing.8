@@ -1,12 +1,12 @@
 .Dd July 10, 2026
-.Dt UMVPN-VPNC-SCRIPT-POLICY-ROUTING 8
+.Dt CMUVPN-VPNC-SCRIPT-POLICY-ROUTING 8
 .Os Wolverine Labs
 .Sh NAME
-.Nm umvpn-vpnc-script-policy-routing
+.Nm cmuvpn-vpnc-script-policy-routing
 .Nd policy-routing vpnc-script for openconnect
 .Sh SYNOPSIS
-.Nm umvpn
-.Fl vpnc-script Ar path/to/umvpn-vpnc-script-policy-routing
+.Nm cmuvpn
+.Fl vpnc-script Ar path/to/cmuvpn-vpnc-script-policy-routing
 .Sh DESCRIPTION
 The
 .Nm
@@ -47,12 +47,12 @@ and one matching the tunnel source address.
 .Pp
 The dedicated table number is a fixed constant,
 derived from the first 32 bits of
-.Ql sha256("umvpn") ,
+.Ql sha256("cmuvpn") ,
 and is flushed on disconnect
 together with the rules that reference it.
 .Sh SEE ALSO
-.Xr umvpn 8 ,
-.Xr umvpn-auth 1 ,
+.Xr cmuvpn 8 ,
+.Xr cmuvpn-auth 1 ,
 .Xr openconnect 8 ,
 .Xr ip 8 ,
 .Xr ip-rule 8

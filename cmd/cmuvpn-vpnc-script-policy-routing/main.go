@@ -8,7 +8,7 @@ import (
 	"strconv"
 )
 
-const vpnTable = "2506797997" // first 8 hex digits of sha256("umvpn")
+const vpnTable = "3548343678" // first 8 hex digits of sha256("cmuvpn")
 
 func ip(fatal bool, args ...string) {
 	cmd := exec.Command("ip", args...) //nolint:noctx,gosec
@@ -190,7 +190,7 @@ func main() {
 			slog.Warn("no INTERNAL_IP6_ADDRESS", "dev", dev)
 		}
 
-		gwIIF := os.Getenv("UMVPN_GATEWAY_IIF")
+		gwIIF := os.Getenv("CMUVPN_GATEWAY_IIF")
 
 		splitIncludes(false, dev, "CISCO_SPLIT_INC", gwIIF)
 		splitIncludes(true, dev, "CISCO_IPV6_SPLIT_INC", gwIIF)
@@ -206,7 +206,7 @@ func main() {
 			os.Getenv("INTERNAL_IP6_ADDRESS"))
 	case "disconnect":
 		if dev != "" {
-			gwIIF := os.Getenv("UMVPN_GATEWAY_IIF")
+			gwIIF := os.Getenv("CMUVPN_GATEWAY_IIF")
 			if gwIIF != "" {
 				nat(false, dev)
 				gatewayRules(false, false, "CISCO_SPLIT_INC", gwIIF)

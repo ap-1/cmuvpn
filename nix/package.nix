@@ -5,7 +5,7 @@
 }:
 
 buildGoModule {
-  pname = "umvpn";
+  pname = "cmuvpn";
   version = "0.1.0";
 
   src = lib.cleanSource ../.;
@@ -20,9 +20,9 @@ buildGoModule {
 
   meta = {
     description = "Headless CMU VPN authentication for openconnect";
-    homepage = "https://codeberg.org/ScottyLabs/umvpn";
+    homepage = "https://github.com/ap-1/cmuvpn";
     license = lib.licenses.bsd3;
-    mainProgram = "umvpn";
+    mainProgram = "cmuvpn";
     platforms = lib.platforms.linux ++ lib.platforms.darwin;
   };
 }
