@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+
+	"github.com/ap-1/duopasskey"
 )
 
 type Credentials struct {
@@ -28,15 +30,17 @@ func Login(ctx context.Context, p Params) (string, error) {
 		return "", fmt.Errorf("load sign-in page: %w", err)
 	}
 
-	cc, err := submitPassword(ctx, p.Client, p.Log, page, resp, p.Creds)
+	prompt, err := submitPassword(ctx, p.Client, p.Log, page, resp, p.Creds)
 	if err != nil {
 		return "", err
 	}
 
-	successHref, err := cc.authenticate(ctx, p.Creds)
+	successHref, err := duopasskey.Authenticate(ctx, p.Client, prompt, p.Creds.PrivKeyPEM)
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("duo: %w", err)
 	}
+
+	p.Log.Info("passkey accepted", "stage", "duo")
 
 	token, err := followSAML(ctx, p.Client, p.Log, successHref, p.Backend, p.CookieName)
 	if err != nil {
