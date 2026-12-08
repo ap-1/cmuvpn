@@ -1,6 +1,7 @@
 {
   lib,
   buildGoModule,
+  installShellFiles,
 }:
 
 buildGoModule {
@@ -10,6 +11,12 @@ buildGoModule {
   src = lib.cleanSource ../.;
 
   vendorHash = "sha256-5lq6ZLtOhyio0kEKybnjfvWh9LyrNlC4ifsZMF+XQbg=";
+
+  nativeBuildInputs = [ installShellFiles ];
+
+  postInstall = ''
+    installManPage man/*.1 man/*.8
+  '';
 
   meta = {
     description = "Headless CMU VPN authentication for openconnect";

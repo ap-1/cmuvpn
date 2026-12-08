@@ -1,19 +1,15 @@
 {
   description = "Headless CMU VPN authentication for openconnect";
 
-  inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    treefmt-nix.url = "github:numtide/treefmt-nix";
-    treefmt-nix.inputs.nixpkgs.follows = "nixpkgs";
-  };
-
   outputs =
-    {
-      self,
-      nixpkgs,
-      treefmt-nix,
-    }:
+    { self, ... }@args:
     let
+      inputs = (import ./.tack) {
+        overrides = args.tackOverrides or { };
+        flakeInputs = args;
+      };
+      inherit (inputs) nixpkgs treefmt-nix;
+
       systems = [
         "x86_64-linux"
         "aarch64-linux"
@@ -21,13 +17,12 @@
       ];
       forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
 
-      treefmtEval = forAllSystems (
+      treefmt =
         pkgs:
         treefmt-nix.lib.evalModule pkgs {
           programs.gofmt.enable = true;
           programs.nixfmt.enable = true;
-        }
-      );
+        };
     in
     {
       overlays.default = final: _prev: {
@@ -41,10 +36,10 @@
         default = umvpn;
       });
 
-      formatter = forAllSystems (pkgs: treefmtEval.${pkgs.system}.config.build.wrapper);
+      formatter = forAllSystems (pkgs: (treefmt pkgs).config.build.wrapper);
 
       checks = forAllSystems (pkgs: {
-        formatting = treefmtEval.${pkgs.system}.config.build.check self;
+        formatting = (treefmt pkgs).config.build.check self;
       });
     };
 }
