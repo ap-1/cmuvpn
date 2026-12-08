@@ -1,5 +1,5 @@
 {
-  description = "Headless CMU VPN authentication for openconnect";
+  description = "Headless sign-in to CMU VPN and Google Workspace";
 
   outputs =
     { self, ... }@args:

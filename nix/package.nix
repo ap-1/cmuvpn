@@ -19,7 +19,7 @@ buildGoModule {
   '';
 
   meta = {
-    description = "Headless CMU VPN authentication for openconnect";
+    description = "Headless sign-in to CMU VPN and Google Workspace";
     homepage = "https://github.com/ap-1/cmuvpn";
     license = lib.licenses.bsd3;
     mainProgram = "cmuvpn";

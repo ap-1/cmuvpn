@@ -1,0 +1,49 @@
+.Dd December 8, 2026
+.Dt CMUVPN-COOKIES 1
+.Os cmuvpn
+.Sh NAME
+.Nm cmuvpn-cookies
+.Nd sign in to a CMU Web Login service headlessly and print its cookies
+.Sh SYNOPSIS
+.Nm
+.Op Fl verbose
+.Ar url
+.Sh DESCRIPTION
+The
+.Nm
+utility signs in at
+.Ar url
+through CMU Web Login
+and writes the cookies the sign-in set to standard output
+in Netscape cookies.txt format.
+.Pp
+.Nm
+reads the same credential record from standard input as
+.Xr cmuvpn-auth 1 .
+It submits the userID and password to login.cmu.edu,
+clears the Duo Universal Prompt with the passkey,
+and follows the SAML hand-back to
+.Ar url .
+.Pp
+To sign in to Google Workspace as an Andrew user:
+.Bd -literal -offset indent
+produce-credentials | cmuvpn-cookies \e
+    'https://www.google.com/a/andrew.cmu.edu/ServiceLogin'
+.Ed
+.Pp
+On any failure,
+.Nm
+writes nothing to standard output and exits non-zero.
+.Pp
+The options are as follows:
+.Bl -tag -width Ds
+.It Fl verbose
+Verbosely log to standard error.
+.El
+.Sh EXIT STATUS
+.Ex -std
+.Sh SEE ALSO
+.Xr cmuvpn-auth 1 ,
+.Xr curl 1
+.Sh AUTHORS
+.An Anish Pallati Aq Mt i@anish.land

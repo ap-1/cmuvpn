@@ -26,8 +26,8 @@ type Params struct {
 	Creds      Credentials
 }
 
-func Login(ctx context.Context, p Params) (string, error) {
-	err := shibboleth.Login(ctx, p.Client, p.SSOURL, shibboleth.Options{
+func SignIn(ctx context.Context, p Params, done func(*http.Response) bool) error {
+	return shibboleth.Login(ctx, p.Client, p.SSOURL, shibboleth.Options{
 		Username: p.Creds.Username,
 		Password: p.Creds.Password,
 		MFA: func(ctx context.Context, client *http.Client, prompt *url.URL) (string, error) {
@@ -42,9 +42,13 @@ func Login(ctx context.Context, p Params) (string, error) {
 
 			return next, nil
 		},
-		Done: func(*http.Response) bool {
-			return cookieValue(p.Client.Jar, p.Backend, p.CookieName) != ""
-		},
+		Done: done,
+	})
+}
+
+func Login(ctx context.Context, p Params) (string, error) {
+	err := SignIn(ctx, p, func(*http.Response) bool {
+		return cookieValue(p.Client.Jar, p.Backend, p.CookieName) != ""
 	})
 	if err != nil {
 		return "", err
