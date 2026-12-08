@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/url"
 
 	"github.com/ap-1/duopasskey"
+	"github.com/ap-1/shibboleth"
 )
 
 type Credentials struct {
@@ -25,28 +27,30 @@ type Params struct {
 }
 
 func Login(ctx context.Context, p Params) (string, error) {
-	page, resp, err := loadSignInPage(ctx, p.Client, p.Log, p.SSOURL)
-	if err != nil {
-		return "", fmt.Errorf("load sign-in page: %w", err)
-	}
+	err := shibboleth.Login(ctx, p.Client, p.SSOURL, shibboleth.Options{
+		Username: p.Creds.Username,
+		Password: p.Creds.Password,
+		MFA: func(ctx context.Context, client *http.Client, prompt *url.URL) (string, error) {
+			p.Log.Info("reached Duo prompt", "stage", "duo", "host", prompt.Host)
 
-	prompt, err := submitPassword(ctx, p.Client, p.Log, page, resp, p.Creds)
+			next, err := duopasskey.Authenticate(ctx, client, prompt, p.Creds.PrivKeyPEM)
+			if err != nil {
+				return "", fmt.Errorf("duo: %w", err)
+			}
+
+			p.Log.Info("passkey accepted", "stage", "duo")
+
+			return next, nil
+		},
+		Done: func(*http.Response) bool {
+			return cookieValue(p.Client.Jar, p.Backend, p.CookieName) != ""
+		},
+	})
 	if err != nil {
 		return "", err
 	}
 
-	successHref, err := duopasskey.Authenticate(ctx, p.Client, prompt, p.Creds.PrivKeyPEM)
-	if err != nil {
-		return "", fmt.Errorf("duo: %w", err)
-	}
-
-	p.Log.Info("passkey accepted", "stage", "duo")
-
-	token, err := followSAML(ctx, p.Client, p.Log, successHref, p.Backend, p.CookieName)
-	if err != nil {
-		return "", err
-	}
-
+	token := cookieValue(p.Client.Jar, p.Backend, p.CookieName)
 	if token == "" {
 		return "", fmt.Errorf("%s cookie was empty", p.CookieName)
 	}
@@ -55,15 +59,8 @@ func Login(ctx context.Context, p Params) (string, error) {
 }
 
 func Probe(ctx context.Context, p Params) error {
-	page, resp, err := loadSignInPage(ctx, p.Client, p.Log, p.SSOURL) //nolint:bodyclose
-	if err != nil {
+	if err := shibboleth.Probe(ctx, p.Client, p.SSOURL); err != nil {
 		return err
-	}
-
-	p.Log.Info("sign-in page reached", "url", resp.Request.URL.String())
-
-	if !passwordFormRe.Match(page) {
-		return fmt.Errorf("did not reach Shibboleth password form (sign-in page was %d bytes)", len(page))
 	}
 
 	p.Log.Info("shibboleth password form reached")
@@ -71,47 +68,17 @@ func Probe(ctx context.Context, p Params) error {
 	return nil
 }
 
-func loadSignInPage(ctx context.Context, client *http.Client, log *slog.Logger, ssoURL string) ([]byte, *http.Response, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, ssoURL, nil)
-	if err != nil {
-		return nil, nil, fmt.Errorf("build sso request: %w", err)
+func cookieValue(jar http.CookieJar, host, name string) string {
+	if jar == nil {
+		return ""
 	}
 
-	resp, err := client.Do(req)
-	if err != nil {
-		return nil, nil, fmt.Errorf("open sso url: %w", err)
+	u := &url.URL{Scheme: "https", Host: host, Path: "/"}
+	for _, c := range jar.Cookies(u) {
+		if c.Name == name {
+			return c.Value
+		}
 	}
 
-	return relay(ctx, client, log.With("stage", "signin"), resp, func(page []byte, _ *http.Response) bool {
-		return passwordFormRe.Match(page)
-	})
-}
-
-func followSAML(ctx context.Context, client *http.Client, log *slog.Logger, startURL, host, cookieName string) (string, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, startURL, nil)
-	if err != nil {
-		return "", fmt.Errorf("build SAML request: %w", err)
-	}
-
-	resp, err := client.Do(req)
-	if err != nil {
-		return "", fmt.Errorf("start SAML follow: %w", err)
-	}
-
-	_, _, err = relay(ctx, client, log.With("stage", "saml"), resp, func(_ []byte, _ *http.Response) bool { //nolint:bodyclose
-		return cookieValue(client.Jar, host, cookieName) != ""
-	})
-	if err != nil {
-		return "", err
-	}
-
-	return cookieValue(client.Jar, host, cookieName), nil
-}
-
-func truncate(b []byte, n int) string {
-	if len(b) > n {
-		return string(b[:n]) + "..."
-	}
-
-	return string(b)
+	return ""
 }

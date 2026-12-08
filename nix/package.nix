@@ -10,7 +10,7 @@ buildGoModule {
 
   src = lib.cleanSource ../.;
 
-  vendorHash = "sha256-5lq6ZLtOhyio0kEKybnjfvWh9LyrNlC4ifsZMF+XQbg=";
+  vendorHash = "sha256-UYG+ZCHxczlt5/pZPWq4rM1vlmhEyFYx3bPzHUENvQ4=";
 
   nativeBuildInputs = [ installShellFiles ];
 
