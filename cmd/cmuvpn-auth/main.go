@@ -17,7 +17,7 @@ import (
 
 func main() {
 	server := flag.String("server", "vpn.cmu.edu", "VPN concentrator hostname")
-	group := flag.String("group", "Full VPN", "tunnel group name")
+	group := flag.String("group", "Campus VPN", "tunnel group name")
 	verbose := flag.Bool("verbose", false, "enable verbose logging")
 	probe := flag.Bool("probe", false, "credential-free diagnostic: run the pre-credential stages, then exit")
 

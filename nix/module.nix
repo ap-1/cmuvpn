@@ -34,7 +34,7 @@ in
 
     group = lib.mkOption {
       type = lib.types.str;
-      default = "Full VPN";
+      default = "Campus VPN";
       description = "Tunnel group alias";
     };
 
